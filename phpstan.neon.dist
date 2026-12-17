@@ -1,0 +1,13 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: max
+    paths:
+        - laravel
+        # Pest's test files use a dynamic API that PHPStan cannot type: only plain PHP is analysed.
+        - tests/php/Fixtures
+        - tests/php/TestCase.php
+    # laravel/config/ is the kit's config: env() is allowed there.
+    configDirectories:
+        - laravel/config

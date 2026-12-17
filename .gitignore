@@ -1,0 +1,13 @@
+/vendor/
+/node_modules/
+composer.lock
+.phpunit.cache/
+.phpunit.result.cache
+phpunit.xml
+phpstan.neon
+.idea/
+.vscode/
+.zed/
+.DS_Store
+.mcp.json
+.claude/
