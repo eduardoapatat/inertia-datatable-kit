@@ -47,3 +47,4 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 - `tests/Pest.php` lives in `tests/`, not `tests/php/`: Pest only reads it from the test root.
 - Conditions added to the table's `query()` go in through a global scope (`withGlobalScope`), so Eloquent groups the table's own `orWhere`s instead of mixing them with ours.
 - Search is case-insensitive everywhere but accent-sensitive on Postgres and SQLite (MySQL's collation ignores accents). Known limitation; fixing it needs database extensions.
+- Numbers from the query string go through `NumberValue::parse()` (plain decimals only). On Postgres they are compared as `?::numeric` (`whereNumber()`): bound to an integer column, `1.5` or a number over its range is an error there, not "no rows".

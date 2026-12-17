@@ -21,8 +21,8 @@ final class ProductsTable extends DataTable
         return [
             Column::text('name')->sortable()->searchable()->filterable(),
             Column::text('sku')->sortable()->searchable()->filterable(),
-            Column::number('price')->sortable(),
-            Column::number('stock')->label('Units in stock'),
+            Column::number('price')->sortable()->filterable(),
+            Column::number('stock')->label('Units in stock')->searchable(),
         ];
     }
 }

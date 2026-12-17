@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\DataTable\Column;
 use Tests\Fixtures\Models\Product;
 
 it('requires every word to appear in some searchable column', function (string $search, array $expected): void {
@@ -125,7 +124,3 @@ it('tells which columns are searchable', function (): void {
         ->assertJsonPath('meta.columns.0.searchable', true)
         ->assertJsonPath('meta.columns.2.searchable', false);
 });
-
-it('does not search number columns yet', function (): void {
-    Column::number('price')->searchable();
-})->throws(LogicException::class, 'number filters');

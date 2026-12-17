@@ -8,6 +8,7 @@ use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -210,16 +211,26 @@ abstract class DataTable implements Arrayable, Responsable
         $filters = [];
 
         foreach ($columns as $column) {
-            $value = $values[$column->id] ?? null;
-
-            if (! $column->isFilterable() || ! is_string($value)) {
+            if (! $column->isFilterable()) {
                 continue;
             }
 
-            $value = trim(mb_substr(trim($value), 0, is_int($maxLength) ? $maxLength : 100));
+            $value = $values[$column->id] ?? null;
 
-            if ($value !== '') {
-                $filters[] = new FilterItem($column, $value);
+            if ($column->type === ColumnType::Number) {
+                $range = NumberRange::parse($value);
+
+                if ($range !== null) {
+                    $filters[] = new FilterItem($column, $range);
+                }
+
+                continue;
+            }
+
+            $text = is_string($value) ? trim(mb_substr(trim($value), 0, is_int($maxLength) ? $maxLength : 100)) : '';
+
+            if ($text !== '') {
+                $filters[] = new FilterItem($column, $text);
             }
         }
 
@@ -241,7 +252,23 @@ abstract class DataTable implements Arrayable, Responsable
 
         $query->withGlobalScope('datatable.filters', function (Builder $query) use ($filters): void {
             foreach ($filters as $filter) {
-                $query->where(fn (Builder $where) => $this->whereContains($where, $where->qualifyColumn($filter->column->id), $filter->value));
+                $query->where(function (Builder $where) use ($filter): void {
+                    $column = $where->qualifyColumn($filter->column->id);
+
+                    if ($filter->value instanceof NumberRange) {
+                        if ($filter->value->min !== null) {
+                            $this->whereNumber($where, $column, '>=', $filter->value->min);
+                        }
+
+                        if ($filter->value->max !== null) {
+                            $this->whereNumber($where, $column, '<=', $filter->value->max);
+                        }
+
+                        return;
+                    }
+
+                    $this->whereContains($where, $column, $filter->value);
+                });
             }
         });
     }
@@ -265,13 +292,49 @@ abstract class DataTable implements Arrayable, Responsable
 
         $query->withGlobalScope('datatable.search', function (Builder $query) use ($columns, $words): void {
             foreach ($words as $word) {
-                $query->where(function (Builder $group) use ($columns, $word): void {
+                $number = NumberValue::parse($word);
+
+                $query->where(function (Builder $group) use ($columns, $word, $number): void {
                     foreach ($columns as $column) {
+                        if ($column->type === ColumnType::Number) {
+                            if ($number !== null) {
+                                $group->orWhere(fn (Builder $where) => $this->whereNumber($where, $where->qualifyColumn($column->id), '=', $number));
+                            }
+
+                            continue;
+                        }
+
                         $group->orWhere(fn (Builder $where) => $this->whereContains($where, $where->qualifyColumn($column->id), $word));
+                    }
+
+                    // A word no searchable column can take (text on number columns only) matches no row:
+                    // an empty group would match them all.
+                    if ($group->getQuery()->wheres === []) {
+                        $group->whereRaw('0 = 1');
                     }
                 });
             }
         });
+    }
+
+    /**
+     * Postgres types a parameter by its column, so 1.5 or a number over its range fails on an
+     * integer column instead of matching nothing. There the number goes as numeric, which
+     * compares with any column type; SQLite and MySQL convert on their own.
+     *
+     * @param  Builder<covariant Model>  $query
+     * @param  '='|'>='|'<='  $operator
+     */
+    private function whereNumber(Builder $query, string $column, string $operator, NumberValue $number): void
+    {
+        if ($query->getModel()->getConnection()->getDriverName() === 'pgsql') {
+            $query->where($column, $operator, new Expression('?::numeric'));
+            $query->getQuery()->addBinding($number->text, 'where');
+
+            return;
+        }
+
+        $query->where($column, $operator, $number->value);
     }
 
     /**

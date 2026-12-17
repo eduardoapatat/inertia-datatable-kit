@@ -11,6 +11,7 @@ use Tests\Fixtures\Tables\DefaultSortedProductsTable;
 use Tests\Fixtures\Tables\NamedProductsTable;
 use Tests\Fixtures\Tables\ProductsTable;
 use Tests\Fixtures\Tables\RestockProductsTable;
+use Tests\Fixtures\Tables\StockTable;
 
 abstract class TestCase extends Orchestra
 {
@@ -35,6 +36,7 @@ abstract class TestCase extends Orchestra
         $router->get('/named-products', fn () => NamedProductsTable::make());
         $router->get('/default-sorted-products', fn () => DefaultSortedProductsTable::make());
         $router->get('/restock-products', fn () => RestockProductsTable::make());
+        $router->get('/stock', fn () => StockTable::make());
     }
 
     /**

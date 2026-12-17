@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\DataTable\Column;
 use Tests\Fixtures\Models\Product;
 
 it('keeps the rows whose text column contains the value, ignoring case', function (string $value, array $expected): void {
@@ -106,9 +105,5 @@ it('tells which columns are filterable', function (): void {
     $this->getJson('/products')
         ->assertOk()
         ->assertJsonPath('meta.columns.0.filterable', true)
-        ->assertJsonPath('meta.columns.2.filterable', false);
+        ->assertJsonPath('meta.columns.3.filterable', false);
 });
-
-it('does not filter number columns yet', function (): void {
-    Column::number('price')->filterable();
-})->throws(LogicException::class, 'number filters');
