@@ -18,6 +18,8 @@ final class Column
 
     private bool $searchable = false;
 
+    private bool $filterable = false;
+
     private function __construct(
         public readonly string $id,
         public readonly ColumnType $type,
@@ -85,7 +87,30 @@ final class Column
     }
 
     /**
-     * @return array{id: string, type: string, label: string, sortable: bool, searchable: bool}
+     * Allows ?filter[id]=… with the operator implied by the type: a text column keeps the rows
+     * that contain the value. Text only for now: the other types come with their own filters.
+     */
+    public function filterable(bool $filterable = true): self
+    {
+        if ($filterable && $this->type !== ColumnType::Text) {
+            throw new LogicException(sprintf(
+                'Column "%s": only text columns are filterable for now; filtering numbers comes with the number filters.',
+                $this->id,
+            ));
+        }
+
+        $this->filterable = $filterable;
+
+        return $this;
+    }
+
+    public function isFilterable(): bool
+    {
+        return $this->filterable;
+    }
+
+    /**
+     * @return array{id: string, type: string, label: string, sortable: bool, searchable: bool, filterable: bool}
      */
     public function toArray(): array
     {
@@ -97,6 +122,7 @@ final class Column
             'label' => is_string($label) ? $label : $this->id,
             'sortable' => $this->sortable,
             'searchable' => $this->searchable,
+            'filterable' => $this->filterable,
         ];
     }
 }

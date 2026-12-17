@@ -22,7 +22,7 @@ final class RestockProductsTable extends DataTable
     public function columns(): array
     {
         return [
-            Column::text('name')->searchable(),
+            Column::text('name')->searchable()->filterable(),
         ];
     }
 }

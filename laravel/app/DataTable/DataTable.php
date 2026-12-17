@@ -96,9 +96,11 @@ abstract class DataTable implements Arrayable, Responsable
         $sort = $this->sortFrom($request, $columns);
         $searchable = array_values(array_filter($columns, fn (Column $column): bool => $column->isSearchable()));
         $search = $searchable === [] ? '' : $this->searchFrom($request);
+        $filters = $this->filtersFrom($request, $columns);
 
         $query = $this->query();
         $model = $query->getModel();
+        $this->applyFilters($query, $filters);
         $this->applySearch($query, $searchable, $search);
         $this->applySort($query, $sort !== [] ? $sort : SortItem::parseList($this->defaultSort()));
 
@@ -112,6 +114,7 @@ abstract class DataTable implements Arrayable, Responsable
             // Only the requested sort: echoing the default one would show it as the user's choice,
             // and removing it would bring it back.
             'sort' => array_map(fn (SortItem $item): array => $item->toArray(), $sort),
+            'filters' => array_map(fn (FilterItem $filter): array => $filter->toArray(), $filters),
             'search' => $search,
             'row_key' => $model->getKeyName(),
             'columns' => array_map(fn (Column $column): array => $column->toArray(), $columns),
@@ -186,6 +189,61 @@ abstract class DataTable implements Arrayable, Responsable
         $maxLength = config('datatable.max_search_length', 100);
 
         return is_string($value) ? trim(mb_substr(trim($value), 0, is_int($maxLength) ? $maxLength : 100)) : '';
+    }
+
+    /**
+     * One filter per filterable column, in the order of the columns: ?filter[name]=mesa. A value
+     * the column type cannot take (a list or an operator on a text column) drops the filter.
+     *
+     * @param  list<Column>  $columns
+     * @return list<FilterItem>
+     */
+    private function filtersFrom(Request $request, array $columns): array
+    {
+        $values = $request->query($this->parameter('filter'));
+
+        if (! is_array($values)) {
+            return [];
+        }
+
+        $maxLength = config('datatable.max_filter_length', 100);
+        $filters = [];
+
+        foreach ($columns as $column) {
+            $value = $values[$column->id] ?? null;
+
+            if (! $column->isFilterable() || ! is_string($value)) {
+                continue;
+            }
+
+            $value = trim(mb_substr(trim($value), 0, is_int($maxLength) ? $maxLength : 100));
+
+            if ($value !== '') {
+                $filters[] = new FilterItem($column, $value);
+            }
+        }
+
+        return $filters;
+    }
+
+    /**
+     * Every filter must hold. Like the search, it goes in as a scope so the table's own
+     * conditions keep their meaning.
+     *
+     * @param  Builder<covariant Model>  $query
+     * @param  list<FilterItem>  $filters
+     */
+    private function applyFilters(Builder $query, array $filters): void
+    {
+        if ($filters === []) {
+            return;
+        }
+
+        $query->withGlobalScope('datatable.filters', function (Builder $query) use ($filters): void {
+            foreach ($filters as $filter) {
+                $query->where(fn (Builder $where) => $this->whereContains($where, $where->qualifyColumn($filter->column->id), $filter->value));
+            }
+        });
     }
 
     /**

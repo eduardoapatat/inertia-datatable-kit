@@ -23,7 +23,7 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 
 ## Verifying at runtime
 
-- Response = Laravel's paginated resource (`data`, `links`, `meta`); the table adds `per_page_options`, `sort`, `search`, `row_key` and `columns` inside `meta` via `additional()`. No other top-level keys. `toArray()` (the Inertia prop) gives the same payload.
+- Response = Laravel's paginated resource (`data`, `links`, `meta`); the table adds `per_page_options`, `sort`, `filters`, `search`, `row_key` and `columns` inside `meta` via `additional()`. No other top-level keys. `toArray()` (the Inertia prop) gives the same payload.
 - Tables implement `Responsable`: tests hit real routes (`get('/products?page=2')`) and assert on the JSON the frontend receives.
 - Default database is in-memory SQLite. MySQL and Postgres: set `DB_CONNECTION=mysql|pgsql` plus Testbench's `DB_*` variables.
 
@@ -32,6 +32,7 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 - `App\DataTable` only uses itself, PHP and `Illuminate` (arch test): it must work when copied into any app.
 - PHP describes data and queries (type, sortable, filterable, searchable, relation, label). Presentation (formatting, custom cells) belongs to the frontend.
 - Columns are explicit (`Column::text('name')`): no inference from casts or the schema.
+- Query string contract: `page`, `per_page`, `sort=-price,name` (JSON:API), `search`, `filter[col]=value` (operator implied by the column type). Explicit operators, when they come, go in brackets (`filter[price][gte]=10`), never as a value prefix. `meta.sort` and `meta.filters` use TanStack's `SortingState` and `ColumnFiltersState` shapes; filter values follow the shape of TanStack's built-in filter for the type (text: string; range: [min, max]; options: string[]).
 
 ## Invariants
 

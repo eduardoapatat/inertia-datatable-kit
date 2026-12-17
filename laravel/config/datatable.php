@@ -45,4 +45,15 @@ return [
 
     'max_search_words' => 10,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Column filters
+    |--------------------------------------------------------------------------
+    |
+    | A text filter (?filter[name]=…) is cut at this many characters.
+    |
+    */
+
+    'max_filter_length' => 100,
+
 ];
