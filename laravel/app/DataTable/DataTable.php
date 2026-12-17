@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DataTable;
 
+use BackedEnum;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Database\Eloquent\Builder;
@@ -223,6 +224,7 @@ abstract class DataTable implements Arrayable, Responsable
                 ColumnType::Number => NumberRange::parse($raw),
                 ColumnType::Boolean => $this->booleanFrom($raw),
                 ColumnType::Text => is_string($raw) ? trim(mb_substr(trim($raw), 0, is_int($maxLength) ? $maxLength : 100)) : null,
+                ColumnType::Option => $this->optionsFrom($column, $raw),
             };
 
             if ($value === '') {
@@ -235,6 +237,35 @@ abstract class DataTable implements Arrayable, Responsable
         }
 
         return $filters;
+    }
+
+    /**
+     * The declared options among ?filter[status]=draft or ?filter[status][]=draft&…, in the order
+     * of the options and once each. Only list items count: [empty] sits next to them.
+     *
+     * @return non-empty-list<int|string>|null
+     */
+    private function optionsFrom(Column $column, mixed $raw): ?array
+    {
+        $requested = match (true) {
+            is_string($raw) => [$raw],
+            is_array($raw) => array_filter($raw, fn (mixed $value, int|string $key): bool => is_int($key) && is_string($value), ARRAY_FILTER_USE_BOTH),
+            default => [],
+        };
+        $requested = array_map(trim(...), $requested);
+        $values = [];
+
+        foreach ($column->options() as $option) {
+            foreach ($requested as $value) {
+                if ($option->is($value)) {
+                    $values[] = $option->value;
+
+                    break;
+                }
+            }
+        }
+
+        return $values === [] ? null : $values;
     }
 
     /**
@@ -286,9 +317,16 @@ abstract class DataTable implements Arrayable, Responsable
 
     /**
      * @param  Builder<covariant Model>  $query
+     * @param  string|NumberRange|bool|non-empty-list<int|string>  $value
      */
-    private function whereValue(Builder $query, string $column, string|NumberRange|bool $value): void
+    private function whereValue(Builder $query, string $column, string|NumberRange|bool|array $value): void
     {
+        if (is_array($value)) {
+            $query->whereIn($column, $value);
+
+            return;
+        }
+
         if ($value instanceof NumberRange) {
             if ($value->min !== null) {
                 $this->whereNumber($query, $column, '>=', $value->min);
@@ -362,6 +400,17 @@ abstract class DataTable implements Arrayable, Responsable
                         if ($column->type === ColumnType::Number) {
                             if ($number !== null) {
                                 $group->orWhere(fn (Builder $where) => $this->whereNumber($where, $where->qualifyColumn($column->id), '=', $number));
+                            }
+
+                            continue;
+                        }
+
+                        if ($column->type === ColumnType::Option) {
+                            // Labels are what the user sees, and they are only known here, translated.
+                            $matches = array_filter($column->options(), fn (ColumnOption $option): bool => str_contains(mb_strtolower($option->label), $word));
+
+                            if ($matches !== []) {
+                                $group->orWhereIn($group->qualifyColumn($column->id), array_map(fn (ColumnOption $option): int|string => $option->value, array_values($matches)));
                             }
 
                             continue;
@@ -522,6 +571,8 @@ abstract class DataTable implements Arrayable, Responsable
             ColumnType::Number => is_int($value) || is_float($value) ? $value : $this->numberFrom($value),
             ColumnType::Boolean => is_bool($value) ? $value : $this->booleanFromDatabase($value),
             ColumnType::Text => $value,
+            // The value as declared in the options; one they do not know goes as it is.
+            ColumnType::Option => $column->optionFor($value)->value ?? ($value instanceof BackedEnum ? $value->value : $value),
         };
     }
 

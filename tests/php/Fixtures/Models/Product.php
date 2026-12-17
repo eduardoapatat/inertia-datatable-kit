@@ -6,6 +6,7 @@ namespace Tests\Fixtures\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Tests\Fixtures\Enums\ProductStatus;
 use Tests\Fixtures\Factories\ProductFactory;
 
 /**
@@ -16,6 +17,9 @@ use Tests\Fixtures\Factories\ProductFactory;
  * @property int $stock
  * @property bool|int|null $featured no cast on purpose: the kit must normalize it
  * @property string|float|null $rating no cast on purpose: the kit must normalize it
+ * @property ProductStatus|null $status
+ * @property int|null $priority
+ * @property string|null $shelf
  * @property int $cost
  */
 class Product extends Model
@@ -24,6 +28,8 @@ class Product extends Model
     use HasFactory;
 
     protected $guarded = [];
+
+    protected $casts = ['status' => ProductStatus::class];
 
     protected static function newFactory(): ProductFactory
     {

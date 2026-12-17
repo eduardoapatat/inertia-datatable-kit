@@ -18,6 +18,9 @@ return new class extends Migration
             $table->unsignedInteger('stock');
             $table->boolean('featured')->nullable();
             $table->decimal('rating', 3, 1)->nullable();
+            $table->string('status')->nullable();
+            $table->unsignedTinyInteger('priority')->nullable();
+            $table->string('shelf')->nullable();
             // Internal value that no table declares: it must never reach the response.
             $table->unsignedInteger('cost');
             $table->timestamps();

@@ -2,5 +2,12 @@
     "Name": "Nombre",
     "Sku": "SKU",
     "Price": "Precio",
-    "Units in stock": "Unidades en stock"
+    "Units in stock": "Unidades en stock",
+    "Status": "Estado",
+    "Draft": "Borrador",
+    "Active": "Activo",
+    "Archived": "Archivado",
+    "High": "Alta",
+    "Medium": "Media",
+    "Low": "Baja"
 }

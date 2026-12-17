@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\DataTable;
 
+use BackedEnum;
+use Closure;
 use Illuminate\Support\Str;
 use LogicException;
 
@@ -19,6 +21,9 @@ final class Column
     private bool $searchable = false;
 
     private bool $filterable = false;
+
+    /** @var list<ColumnOption> */
+    private array $options = [];
 
     private function __construct(
         public readonly string $id,
@@ -38,6 +43,68 @@ final class Column
     public static function boolean(string $id): self
     {
         return new self($id, ColumnType::Boolean);
+    }
+
+    /**
+     * A column that holds one of a known set of values: the cases of a backed enum, or a list
+     * of value => label. Labels go through __(); an enum's default to its case name
+     * ("InStock" → "In Stock"), or come from $label (fn (Status $status) => $status->label()).
+     * Mind that PHP turns a numeric key ('10') into an integer: the option value is then 10.
+     *
+     * @template TEnum of BackedEnum
+     *
+     * @param  class-string<TEnum>|array<int|string, string>  $options
+     * @param  (Closure(TEnum): string)|null  $label
+     */
+    public static function option(string $id, string|array $options, ?Closure $label = null): self
+    {
+        $column = new self($id, ColumnType::Option);
+
+        if (is_array($options)) {
+            if ($label !== null) {
+                throw new LogicException(sprintf('Column "%s": a label closure only applies to an enum.', $id));
+            }
+
+            foreach ($options as $value => $text) {
+                $column->options[] = new ColumnOption($value, self::translate($text));
+            }
+        } elseif (is_subclass_of($options, BackedEnum::class)) {
+            foreach ($options::cases() as $case) {
+                $column->options[] = new ColumnOption($case->value, $label !== null ? $label($case) : self::translate(Str::headline($case->name)));
+            }
+        }
+
+        if ($column->options === []) {
+            throw new LogicException(sprintf('Column "%s": options must be a backed enum or a list of value => label.', $id));
+        }
+
+        return $column;
+    }
+
+    /**
+     * @return list<ColumnOption>
+     */
+    public function options(): array
+    {
+        return $this->options;
+    }
+
+    /**
+     * The declared option a stored or requested value stands for, if any.
+     */
+    public function optionFor(mixed $value): ?ColumnOption
+    {
+        if ($value instanceof BackedEnum) {
+            $value = $value->value;
+        }
+
+        foreach ($this->options as $option) {
+            if ($option->is($value)) {
+                return $option;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -70,7 +137,8 @@ final class Column
     /**
      * Includes the column in the global search (?search=…): every word must appear in some
      * searchable column. A text column matches when it contains the word; a number column when
-     * the word is a number equal to its value (searching "30" should not find 130 or 300).
+     * the word is a number equal to its value (searching "30" should not find 130 or 300); an
+     * option column when the label of its value contains the word.
      */
     public function searchable(bool $searchable = true): self
     {
@@ -92,7 +160,8 @@ final class Column
      * Allows ?filter[id]=… with the operator implied by the type: a text column keeps the rows
      * that contain the value (?filter[name]=mesa); a number column, the rows inside an inclusive
      * range (?filter[price][gte]=10&filter[price][lte]=100, or ?filter[price]=10 for one value); a
-     * boolean column, the rows with that value (?filter[featured]=true). Every type also takes
+     * boolean column, the rows with that value (?filter[featured]=true); an option column, the rows
+     * with any of the values (?filter[status][]=draft&filter[status][]=active). Every type also takes
      * ?filter[id][empty]=true|false: only the rows without a value, or only those with one.
      */
     public function filterable(bool $filterable = true): self
@@ -108,19 +177,30 @@ final class Column
     }
 
     /**
-     * @return array{id: string, type: string, label: string, sortable: bool, searchable: bool, filterable: bool}
+     * @return array{id: string, type: string, label: string, sortable: bool, searchable: bool, filterable: bool, options?: list<array{value: int|string, label: string}>}
      */
     public function toArray(): array
     {
-        $label = __($this->label ?? Str::headline($this->id));
-
-        return [
+        $column = [
             'id' => $this->id,
             'type' => $this->type->value,
-            'label' => is_string($label) ? $label : $this->id,
+            'label' => self::translate($this->label ?? Str::headline($this->id)),
             'sortable' => $this->sortable,
             'searchable' => $this->searchable,
             'filterable' => $this->filterable,
         ];
+
+        if ($this->type === ColumnType::Option) {
+            $column['options'] = array_map(fn (ColumnOption $option): array => $option->toArray(), $this->options);
+        }
+
+        return $column;
+    }
+
+    private static function translate(string $text): string
+    {
+        $translated = __($text);
+
+        return is_string($translated) ? $translated : $text;
     }
 }
