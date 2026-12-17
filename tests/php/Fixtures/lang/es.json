@@ -1,5 +1,6 @@
 {
     "Name": "Nombre",
+    "Sku": "SKU",
     "Price": "Precio",
     "Units in stock": "Unidades en stock"
 }

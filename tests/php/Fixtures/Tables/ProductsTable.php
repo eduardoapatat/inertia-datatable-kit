@@ -19,8 +19,9 @@ final class ProductsTable extends DataTable
     public function columns(): array
     {
         return [
-            Column::text('name'),
-            Column::number('price'),
+            Column::text('name')->sortable(),
+            Column::text('sku')->sortable(),
+            Column::number('price')->sortable(),
             Column::number('stock')->label('Units in stock'),
         ];
     }

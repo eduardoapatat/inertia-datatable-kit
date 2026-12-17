@@ -16,10 +16,14 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 
 - `composer ci:check`: Pint (test), PHPStan level max and Pest. The single verification command.
 - `composer test`: Pest only.
+- MySQL and Postgres (`compose.yaml`, dev only): `docker compose up -d --wait`, then
+  `env DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=33306 DB_DATABASE=testing DB_USERNAME=root DB_PASSWORD=password composer test`
+  or `env DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=55432 DB_DATABASE=testing DB_USERNAME=postgres DB_PASSWORD=password composer test`.
+  Run both when touching anything that builds SQL: sorting and NULL handling differ per database.
 
 ## Verifying at runtime
 
-- Response = Laravel's paginated resource (`data`, `links`, `meta`); the table adds `per_page_options`, `row_key` and `columns` inside `meta` via `additional()`. No other top-level keys. `toArray()` (the Inertia prop) gives the same payload.
+- Response = Laravel's paginated resource (`data`, `links`, `meta`); the table adds `per_page_options`, `sort`, `row_key` and `columns` inside `meta` via `additional()`. No other top-level keys. `toArray()` (the Inertia prop) gives the same payload.
 - Tables implement `Responsable`: tests hit real routes (`get('/products?page=2')`) and assert on the JSON the frontend receives.
 - Default database is in-memory SQLite. MySQL and Postgres: set `DB_CONNECTION=mysql|pgsql` plus Testbench's `DB_*` variables.
 
@@ -33,6 +37,8 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 
 - Only declared columns (plus the row key) ever reach the response: never the whole model.
 - Every value read from the query string is validated; invalid input falls back to the default, it never throws or reaches SQL.
+- Sort order is the same on every database: rows without a value last in both directions, the primary key as the last tie-breaker.
+- Raw SQL only with identifiers that passed an allow-list and `wrap()`. Larastan rejects non-literal raw SQL; the one allowed exception carries a `@phpstan-ignore argument.type` with the reason next to it.
 
 ## Pitfalls
 

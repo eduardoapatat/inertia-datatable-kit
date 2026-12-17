@@ -13,7 +13,8 @@ return new class extends Migration
         Schema::create('products', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->unsignedInteger('price');
+            $table->string('sku')->nullable();
+            $table->unsignedInteger('price')->nullable();
             $table->unsignedInteger('stock');
             // Internal value that no table declares: it must never reach the response.
             $table->unsignedInteger('cost');

@@ -18,6 +18,7 @@ class ProductFactory extends Factory
     {
         return [
             'name' => $this->faker->unique()->words(2, true),
+            'sku' => $this->faker->unique()->bothify('SKU-####'),
             'price' => 100,
             'stock' => 5,
             'cost' => 60,

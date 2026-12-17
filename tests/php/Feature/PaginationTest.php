@@ -101,11 +101,11 @@ it('orders the rows by the primary key so pages are stable', function (): void {
 });
 
 it('sends only the declared columns and the row key', function (): void {
-    $product = Product::factory()->create(['name' => 'Lamp', 'price' => 30, 'stock' => 2, 'cost' => 12]);
+    $product = Product::factory()->create(['name' => 'Lamp', 'sku' => 'L-1', 'price' => 30, 'stock' => 2, 'cost' => 12]);
 
     $this->getJson('/products')
         ->assertOk()
-        ->assertJsonPath('data', [['id' => $product->id, 'name' => 'Lamp', 'price' => 30, 'stock' => 2]])
+        ->assertJsonPath('data', [['id' => $product->id, 'name' => 'Lamp', 'sku' => 'L-1', 'price' => 30, 'stock' => 2]])
         ->assertJsonPath('meta.row_key', 'id');
 });
 
@@ -116,9 +116,10 @@ it('describes the columns with their type and a translatable label', function ()
     $this->getJson('/products')
         ->assertOk()
         ->assertJsonPath('meta.columns', [
-            ['id' => 'name', 'type' => 'text', 'label' => 'Nombre'],
-            ['id' => 'price', 'type' => 'number', 'label' => 'Precio'],
-            ['id' => 'stock', 'type' => 'number', 'label' => 'Unidades en stock'],
+            ['id' => 'name', 'type' => 'text', 'label' => 'Nombre', 'sortable' => true],
+            ['id' => 'sku', 'type' => 'text', 'label' => 'SKU', 'sortable' => true],
+            ['id' => 'price', 'type' => 'number', 'label' => 'Precio', 'sortable' => true],
+            ['id' => 'stock', 'type' => 'number', 'label' => 'Unidades en stock', 'sortable' => false],
         ]);
 });
 

@@ -11,7 +11,8 @@ use Tests\Fixtures\Factories\ProductFactory;
 /**
  * @property int $id
  * @property string $name
- * @property int $price
+ * @property string|null $sku
+ * @property int|null $price
  * @property int $stock
  * @property int $cost
  */

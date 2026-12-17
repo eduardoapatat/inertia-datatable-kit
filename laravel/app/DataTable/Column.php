@@ -13,6 +13,8 @@ final class Column
 {
     private ?string $label = null;
 
+    private bool $sortable = false;
+
     private function __construct(
         public readonly string $id,
         public readonly ColumnType $type,
@@ -40,7 +42,23 @@ final class Column
     }
 
     /**
-     * @return array{id: string, type: string, label: string}
+     * Allows ?sort= by this column. Opt-in, like an allow-list: sorting by a column
+     * without an index can be slow on a big table.
+     */
+    public function sortable(bool $sortable = true): self
+    {
+        $this->sortable = $sortable;
+
+        return $this;
+    }
+
+    public function isSortable(): bool
+    {
+        return $this->sortable;
+    }
+
+    /**
+     * @return array{id: string, type: string, label: string, sortable: bool}
      */
     public function toArray(): array
     {
@@ -50,6 +68,7 @@ final class Column
             'id' => $this->id,
             'type' => $this->type->value,
             'label' => is_string($label) ? $label : $this->id,
+            'sortable' => $this->sortable,
         ];
     }
 }

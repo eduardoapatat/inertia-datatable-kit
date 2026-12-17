@@ -93,11 +93,11 @@ abstract class DataTable implements Arrayable, Responsable
         $perPageOptions = $this->validPerPageOptions();
         $perPage = $this->perPageFrom($request, $perPageOptions);
         $page = $this->positiveInteger($request->query($this->parameter('page'))) ?? 1;
+        $sort = $this->sortFrom($request, $columns);
 
         $query = $this->query();
         $model = $query->getModel();
-        // Offset pagination needs a total order: without it a row can repeat or vanish between pages.
-        $query->orderBy($model->getQualifiedKeyName());
+        $this->applySort($query, $sort !== [] ? $sort : SortItem::parseList($this->defaultSort()));
 
         $paginator = $this->paginate($query, $perPage, $page)
             ->withQueryString()
@@ -106,9 +106,31 @@ abstract class DataTable implements Arrayable, Responsable
         // Laravel merges this meta into the paginator's one (array_merge_recursive).
         return JsonResource::collection($paginator)->additional(['meta' => [
             'per_page_options' => $perPageOptions,
+            // Only the requested sort: echoing the default one would show it as the user's choice,
+            // and removing it would bring it back.
+            'sort' => array_map(fn (SortItem $item): array => $item->toArray(), $sort),
             'row_key' => $model->getKeyName(),
             'columns' => array_map(fn (Column $column): array => $column->toArray(), $columns),
         ]]);
+    }
+
+    /**
+     * The sort when the request has none, in the same syntax as ?sort= ("-created_at,name").
+     * It may use any attribute of the model, also one that is not a column of the table.
+     */
+    public function defaultSort(): string
+    {
+        return '';
+    }
+
+    /**
+     * How many columns a request may sort by at once.
+     */
+    public function maxSorts(): int
+    {
+        $maxSorts = config('datatable.max_sorts', 3);
+
+        return is_int($maxSorts) ? $maxSorts : 3;
     }
 
     /**
@@ -149,6 +171,75 @@ abstract class DataTable implements Arrayable, Responsable
         }
 
         return $paginator;
+    }
+
+    /**
+     * The requested sort, keeping only sortable columns, the first mention of each and at most maxSorts().
+     *
+     * @param  list<Column>  $columns
+     * @return list<SortItem>
+     */
+    private function sortFrom(Request $request, array $columns): array
+    {
+        $value = $request->query($this->parameter('sort'));
+
+        if (! is_string($value)) {
+            return [];
+        }
+
+        $sortable = [];
+
+        foreach ($columns as $column) {
+            if ($column->isSortable()) {
+                $sortable[$column->id] = true;
+            }
+        }
+
+        $sort = [];
+
+        foreach (SortItem::parseList($value) as $item) {
+            if (count($sort) >= $this->maxSorts()) {
+                break;
+            }
+
+            if (isset($sortable[$item->id]) && ! isset($sort[$item->id])) {
+                $sort[$item->id] = $item;
+            }
+        }
+
+        return array_values($sort);
+    }
+
+    /**
+     * Rows without a value go last in both directions, like a spreadsheet: each database puts
+     * NULL somewhere else (first in MySQL and SQLite, last in Postgres) and MySQL has no NULLS
+     * LAST, so "column IS NULL" goes first. The primary key breaks the ties, in the direction of
+     * the first column, so offset pagination never repeats or skips a row.
+     *
+     * @param  Builder<covariant Model>  $query
+     * @param  list<SortItem>  $sort
+     */
+    private function applySort(Builder $query, array $sort): void
+    {
+        $model = $query->getModel();
+        $key = $model->getKeyName();
+        $isKeySorted = false;
+
+        foreach ($sort as $item) {
+            $column = $model->qualifyColumn($item->id);
+
+            // Raw SQL with a safe identifier: the id passed the sortable allow-list (or comes from
+            // defaultSort(), written by the developer) and wrap() quotes it for this database.
+            // @phpstan-ignore argument.type
+            $query->orderByRaw($query->getGrammar()->wrap($column).' is null')
+                ->orderBy($column, $item->desc ? 'desc' : 'asc');
+
+            $isKeySorted = $isKeySorted || $item->id === $key;
+        }
+
+        if (! $isKeySorted) {
+            $query->orderBy($model->getQualifiedKeyName(), ($sort[0] ?? null)?->desc ? 'desc' : 'asc');
+        }
     }
 
     /**

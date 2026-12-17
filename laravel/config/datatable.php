@@ -19,4 +19,16 @@ return [
 
     'per_page_options' => [10, 20, 30, 50],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Sorting
+    |--------------------------------------------------------------------------
+    |
+    | How many columns a request may sort by at once (?sort=-price,name).
+    | A table overrides it with its maxSorts() method.
+    |
+    */
+
+    'max_sorts' => 3,
+
 ];
