@@ -26,6 +26,8 @@ it('keeps the rows inside an inclusive range', function (string $query, array $e
     'a negative bound' => ['filter[price][gte]=-10&filter[price][lte]=30', ['Lámpara'], [-10, 30]],
     'spaces around' => ['filter[price][gte]=%2030%20', ['Lámpara', 'Silla', 'Mesa'], [30, null]],
     'one bound invalid: the other stays' => ['filter[price][gte]=30&filter[price][lte]=abc', ['Lámpara', 'Silla', 'Mesa'], [30, null]],
+    'fifteen significant digits' => ['filter[price][lte]=999999999999999', ['Lámpara', 'Silla', 'Mesa'], [null, 999999999999999]],
+    'trailing zeros are not significant' => ['filter[price][gte]=30.000000000000000', ['Lámpara', 'Silla', 'Mesa'], [30, null]],
 ]);
 
 // Postgres types a bound by its column and fails where SQLite and MySQL convert: 1.5 or a
@@ -56,6 +58,10 @@ it('drops a filter whose value is not a plain decimal number', function (string 
     'plus sign' => ['filter[price]=%2B30'],
     'trailing dot' => ['filter[price]=30.'],
     'too long' => ['filter[price]=1'.str_repeat('0', 20)],
+    // A double holds 15 significant digits: past them MySQL and SQLite compare a rounded number
+    // while Postgres compares the exact one, and the echo could not be sent back as it is.
+    'more significant digits than a double holds' => ['filter[price][gte]=29.9999999999999999'],
+    'more digits than JavaScript holds' => ['filter[price][lte]=99999999999999999999'],
     'a list' => ['filter[price][]=30'],
     'unknown operators only' => ['filter[price][gt]=10&filter[price][eq]=30'],
     'a nested array as bound' => ['filter[price][gte][]=10'],

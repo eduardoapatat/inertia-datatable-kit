@@ -9,6 +9,7 @@ use Illuminate\Routing\Router;
 use Orchestra\Testbench\TestCase as Orchestra;
 use Tests\Fixtures\Tables\CatalogTable;
 use Tests\Fixtures\Tables\DefaultSortedProductsTable;
+use Tests\Fixtures\Tables\InventoryTable;
 use Tests\Fixtures\Tables\NamedProductsTable;
 use Tests\Fixtures\Tables\OptionsTable;
 use Tests\Fixtures\Tables\ProductsTable;
@@ -41,6 +42,8 @@ abstract class TestCase extends Orchestra
         $router->get('/stock', fn () => StockTable::make());
         $router->get('/catalog', fn () => CatalogTable::make());
         $router->get('/options', fn () => OptionsTable::make());
+        $router->get('/inventory', fn () => InventoryTable::make());
+        $router->get('/named-inventory', fn () => InventoryTable::make('inv'));
     }
 
     /**

@@ -187,10 +187,24 @@ abstract class DataTable implements Arrayable, Responsable
      */
     private function searchFrom(Request $request): string
     {
-        $value = $request->query($this->parameter('search'));
-        $maxLength = config('datatable.max_search_length', 100);
+        return $this->textFrom($request->query($this->parameter('search')), 'datatable.max_search_length') ?? '';
+    }
 
-        return is_string($value) ? trim(mb_substr(trim($value), 0, is_int($maxLength) ? $maxLength : 100)) : '';
+    /**
+     * Text from the query string, trimmed and cut at the configured length. A NUL byte or invalid
+     * UTF-8 makes it no text at all: Postgres rejects both, SQLite cuts at NUL and MySQL reads
+     * the bytes its own way, so the same request would find other rows on each database.
+     */
+    private function textFrom(mixed $value, string $maxLengthKey): ?string
+    {
+        if (! is_string($value) || str_contains($value, "\0") || ! mb_check_encoding($value, 'UTF-8')) {
+            return null;
+        }
+
+        $maxLength = config($maxLengthKey, 100);
+        $text = trim(mb_substr(trim($value), 0, is_int($maxLength) ? $maxLength : 100));
+
+        return $text === '' ? null : $text;
     }
 
     /**
@@ -208,7 +222,6 @@ abstract class DataTable implements Arrayable, Responsable
             return [];
         }
 
-        $maxLength = config('datatable.max_filter_length', 100);
         $filters = [];
 
         foreach ($columns as $column) {
@@ -223,13 +236,9 @@ abstract class DataTable implements Arrayable, Responsable
             $value = match ($column->type) {
                 ColumnType::Number => NumberRange::parse($raw),
                 ColumnType::Boolean => $this->booleanFrom($raw),
-                ColumnType::Text => is_string($raw) ? trim(mb_substr(trim($raw), 0, is_int($maxLength) ? $maxLength : 100)) : null,
+                ColumnType::Text => $this->textFrom($raw, 'datatable.max_filter_length'),
                 ColumnType::Option => $this->optionsFrom($column, $raw),
             };
-
-            if ($value === '') {
-                $value = null;
-            }
 
             if ($value !== null || $empty !== null) {
                 $filters[] = new FilterItem($column, $value, $empty);

@@ -25,6 +25,7 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 
 - Response = Laravel's paginated resource (`data`, `links`, `meta`); the table adds `per_page_options`, `sort`, `filters`, `search`, `row_key` and `columns` inside `meta` via `additional()`. No other top-level keys. `toArray()` (the Inertia prop) gives the same payload.
 - Tables implement `Responsable`: tests hit real routes (`get('/products?page=2')`) and assert on the JSON the frontend receives.
+- `tests/php/Feature/OracleTest.php` compares hundreds of seeded random query strings (valid and invalid) with an in-memory model of this contract, on every database; `HostileInputTest.php` sends NUL bytes, invalid UTF-8 and malformed shapes to every parameter. A change to the contract updates that model in the same change.
 - Default database is in-memory SQLite. MySQL and Postgres: set `DB_CONNECTION=mysql|pgsql` plus Testbench's `DB_*` variables.
 
 ## Boundaries
@@ -38,7 +39,8 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 
 - Only declared columns (plus the row key) ever reach the response: never the whole model.
 - Each value in `data` has the JSON shape of its column type (number → int|float, boolean → bool, option → the declared value, or null), whatever the database or the model casts return.
-- Every value read from the query string is validated; invalid input falls back to the default, it never throws or reaches SQL.
+- Every value read from the query string is validated; invalid input (also text with a NUL byte or invalid UTF-8) falls back to the default, it never throws or reaches SQL.
+- The echoed state (`meta.sort`, `meta.filters`, `meta.search`) sent back as a query string gives the same state and rows, and the same request gives the same rows on every database.
 - Sort order is the same on every database: rows without a value last in both directions, the primary key as the last tie-breaker.
 - Raw SQL only with identifiers that passed an allow-list and `wrap()`. Larastan rejects non-literal raw SQL; each exception (nulls-last sorting, the SQLite LIKE ESCAPE) carries a `@phpstan-ignore argument.type` with the reason next to it.
 
@@ -48,4 +50,4 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 - `tests/Pest.php` lives in `tests/`, not `tests/php/`: Pest only reads it from the test root.
 - Conditions added to the table's `query()` go in through a global scope (`withGlobalScope`), so Eloquent groups the table's own `orWhere`s instead of mixing them with ours.
 - Search is case-insensitive everywhere but accent-sensitive on Postgres and SQLite (MySQL's collation ignores accents). Known limitation; fixing it needs database extensions.
-- Numbers from the query string go through `NumberValue::parse()` (plain decimals only). On Postgres they are compared as `?::numeric` (`whereNumber()`): bound to an integer column, `1.5` or a number over its range is an error there, not "no rows".
+- Numbers from the query string go through `NumberValue::parse()`: plain decimals with at most 15 significant digits (a double holds no more, so MySQL and SQLite would compare a rounded number and the echo could not be sent back). On Postgres they are compared as `?::numeric` (`whereNumber()`): bound to an integer column, `1.5` or a number over its range is an error there, not "no rows".
