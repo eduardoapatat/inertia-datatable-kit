@@ -21,6 +21,8 @@ class ProductFactory extends Factory
             'sku' => $this->faker->unique()->bothify('SKU-####'),
             'price' => 100,
             'stock' => 5,
+            'featured' => false,
+            'rating' => null,
             'cost' => 60,
         ];
     }

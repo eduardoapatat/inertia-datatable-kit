@@ -16,6 +16,8 @@ return new class extends Migration
             $table->string('sku')->nullable();
             $table->unsignedInteger('price')->nullable();
             $table->unsignedInteger('stock');
+            $table->boolean('featured')->nullable();
+            $table->decimal('rating', 3, 1)->nullable();
             // Internal value that no table declares: it must never reach the response.
             $table->unsignedInteger('cost');
             $table->timestamps();

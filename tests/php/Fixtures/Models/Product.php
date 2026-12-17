@@ -14,6 +14,8 @@ use Tests\Fixtures\Factories\ProductFactory;
  * @property string|null $sku
  * @property int|null $price
  * @property int $stock
+ * @property bool|int|null $featured no cast on purpose: the kit must normalize it
+ * @property string|float|null $rating no cast on purpose: the kit must normalize it
  * @property int $cost
  */
 class Product extends Model

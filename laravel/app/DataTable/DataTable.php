@@ -215,26 +215,38 @@ abstract class DataTable implements Arrayable, Responsable
                 continue;
             }
 
-            $value = $values[$column->id] ?? null;
+            $raw = $values[$column->id] ?? null;
+            // ?filter[col][empty]=true|false sits next to the array form of any type.
+            $empty = is_array($raw) ? $this->booleanFrom($raw['empty'] ?? null) : null;
 
-            if ($column->type === ColumnType::Number) {
-                $range = NumberRange::parse($value);
+            $value = match ($column->type) {
+                ColumnType::Number => NumberRange::parse($raw),
+                ColumnType::Boolean => $this->booleanFrom($raw),
+                ColumnType::Text => is_string($raw) ? trim(mb_substr(trim($raw), 0, is_int($maxLength) ? $maxLength : 100)) : null,
+            };
 
-                if ($range !== null) {
-                    $filters[] = new FilterItem($column, $range);
-                }
-
-                continue;
+            if ($value === '') {
+                $value = null;
             }
 
-            $text = is_string($value) ? trim(mb_substr(trim($value), 0, is_int($maxLength) ? $maxLength : 100)) : '';
-
-            if ($text !== '') {
-                $filters[] = new FilterItem($column, $text);
+            if ($value !== null || $empty !== null) {
+                $filters[] = new FilterItem($column, $value, $empty);
             }
         }
 
         return $filters;
+    }
+
+    /**
+     * true/false, or 1/0 as an HTML checkbox sends them; anything else is no boolean.
+     */
+    private function booleanFrom(mixed $value): ?bool
+    {
+        return match (is_string($value) ? trim($value) : null) {
+            'true', '1' => true,
+            'false', '0' => false,
+            default => null,
+        };
     }
 
     /**
@@ -252,25 +264,76 @@ abstract class DataTable implements Arrayable, Responsable
 
         $query->withGlobalScope('datatable.filters', function (Builder $query) use ($filters): void {
             foreach ($filters as $filter) {
+                // One group per column: its OR (a range or the rows without a value) stays inside it.
                 $query->where(function (Builder $where) use ($filter): void {
                     $column = $where->qualifyColumn($filter->column->id);
+                    $isText = $filter->column->type === ColumnType::Text;
 
-                    if ($filter->value instanceof NumberRange) {
-                        if ($filter->value->min !== null) {
-                            $this->whereNumber($where, $column, '>=', $filter->value->min);
-                        }
-
-                        if ($filter->value->max !== null) {
-                            $this->whereNumber($where, $column, '<=', $filter->value->max);
-                        }
-
-                        return;
+                    if ($filter->value !== null) {
+                        $where->where(fn (Builder $value) => $this->whereValue($value, $column, $filter->value));
                     }
 
-                    $this->whereContains($where, $column, $filter->value);
+                    if ($filter->empty === true) {
+                        // With a value, empty adds its rows: "between 10 and 100" AND "empty" never holds.
+                        $where->where(fn (Builder $empty) => $this->whereEmpty($empty, $column, $isText), boolean: $filter->value === null ? 'and' : 'or');
+                    } elseif ($filter->empty === false) {
+                        $where->where(fn (Builder $notEmpty) => $this->whereNotEmpty($notEmpty, $column, $isText));
+                    }
                 });
             }
         });
+    }
+
+    /**
+     * @param  Builder<covariant Model>  $query
+     */
+    private function whereValue(Builder $query, string $column, string|NumberRange|bool $value): void
+    {
+        if ($value instanceof NumberRange) {
+            if ($value->min !== null) {
+                $this->whereNumber($query, $column, '>=', $value->min);
+            }
+
+            if ($value->max !== null) {
+                $this->whereNumber($query, $column, '<=', $value->max);
+            }
+
+            return;
+        }
+
+        if (is_bool($value)) {
+            $query->where($column, $value);
+
+            return;
+        }
+
+        $this->whereContains($query, $column, $value);
+    }
+
+    /**
+     * No value: NULL, and for text also '' (a blank SKU and a missing one are the same to a user).
+     *
+     * @param  Builder<covariant Model>  $query
+     */
+    private function whereEmpty(Builder $query, string $column, bool $isText): void
+    {
+        $query->whereNull($column);
+
+        if ($isText) {
+            $query->orWhere($column, '');
+        }
+    }
+
+    /**
+     * @param  Builder<covariant Model>  $query
+     */
+    private function whereNotEmpty(Builder $query, string $column, bool $isText): void
+    {
+        $query->whereNotNull($column);
+
+        if ($isText) {
+            $query->where($column, '<>', '');
+        }
     }
 
     /**
@@ -439,10 +502,47 @@ abstract class DataTable implements Arrayable, Responsable
         $row = [$model->getKeyName() => $model->getKey()];
 
         foreach ($columns as $column) {
-            $row[$column->id] = $model->getAttribute($column->id);
+            $row[$column->id] = $this->valueOf($column, $model->getAttribute($column->id));
         }
 
         return $row;
+    }
+
+    /**
+     * The JSON shape comes from the column type, not from the database: without a model cast
+     * MySQL and SQLite give booleans as 0/1, and MySQL and Postgres give decimals as strings.
+     */
+    private function valueOf(Column $column, mixed $value): mixed
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return match ($column->type) {
+            ColumnType::Number => is_int($value) || is_float($value) ? $value : $this->numberFrom($value),
+            ColumnType::Boolean => is_bool($value) ? $value : $this->booleanFromDatabase($value),
+            ColumnType::Text => $value,
+        };
+    }
+
+    private function numberFrom(mixed $value): int|float|null
+    {
+        if (! is_string($value) || ! is_numeric($value)) {
+            return null;
+        }
+
+        $integer = filter_var($value, FILTER_VALIDATE_INT);
+
+        return $integer !== false ? $integer : (float) $value;
+    }
+
+    private function booleanFromDatabase(mixed $value): ?bool
+    {
+        return match ($value) {
+            1, '1', 't', 'true' => true,
+            0, '0', 'f', 'false' => false,
+            default => null,
+        };
     }
 
     /**

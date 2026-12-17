@@ -8,4 +8,5 @@ enum ColumnType: string
 {
     case Text = 'text';
     case Number = 'number';
+    case Boolean = 'boolean';
 }

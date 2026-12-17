@@ -32,11 +32,12 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 - `App\DataTable` only uses itself, PHP and `Illuminate` (arch test): it must work when copied into any app.
 - PHP describes data and queries (type, sortable, filterable, searchable, relation, label). Presentation (formatting, custom cells) belongs to the frontend.
 - Columns are explicit (`Column::text('name')`): no inference from casts or the schema.
-- Query string contract: `page`, `per_page`, `sort=-price,name` (JSON:API), `search`, `filter[col]=value` (operator implied by the column type). Explicit operators, when they come, go in brackets (`filter[price][gte]=10`), never as a value prefix. `meta.sort` and `meta.filters` use TanStack's `SortingState` and `ColumnFiltersState` shapes; filter values follow the shape of TanStack's built-in filter for the type (text: string; range: [min, max]; options: string[]).
+- Query string contract: `page`, `per_page`, `sort=-price,name` (JSON:API), `search`, `filter[col]=value` (operator implied by the column type). Explicit operators, when they come, go in brackets (`filter[price][gte]=10`), never as a value prefix. `meta.sort` and `meta.filters` use TanStack's `SortingState` and `ColumnFiltersState` shapes; filter values follow the shape of TanStack's built-in filter for the type (text: string; number: [min, max]; boolean: true/false; options: string[]). Every filterable column also takes `filter[col][empty]=true|false` (echoed as `empty` next to `value`): alone it keeps only the rows without/with a value; next to a range or options, `true` adds the rows without a value with OR, inside that column's group.
 
 ## Invariants
 
 - Only declared columns (plus the row key) ever reach the response: never the whole model.
+- Each value in `data` has the JSON shape of its column type (number → int|float, boolean → bool, or null), whatever the database or the model casts return.
 - Every value read from the query string is validated; invalid input falls back to the default, it never throws or reaches SQL.
 - Sort order is the same on every database: rows without a value last in both directions, the primary key as the last tie-breaker.
 - Raw SQL only with identifiers that passed an allow-list and `wrap()`. Larastan rejects non-literal raw SQL; each exception (nulls-last sorting, the SQLite LIKE ESCAPE) carries a `@phpstan-ignore argument.type` with the reason next to it.

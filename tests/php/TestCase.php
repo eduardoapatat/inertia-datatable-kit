@@ -7,6 +7,7 @@ namespace Tests;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Routing\Router;
 use Orchestra\Testbench\TestCase as Orchestra;
+use Tests\Fixtures\Tables\CatalogTable;
 use Tests\Fixtures\Tables\DefaultSortedProductsTable;
 use Tests\Fixtures\Tables\NamedProductsTable;
 use Tests\Fixtures\Tables\ProductsTable;
@@ -37,6 +38,7 @@ abstract class TestCase extends Orchestra
         $router->get('/default-sorted-products', fn () => DefaultSortedProductsTable::make());
         $router->get('/restock-products', fn () => RestockProductsTable::make());
         $router->get('/stock', fn () => StockTable::make());
+        $router->get('/catalog', fn () => CatalogTable::make());
     }
 
     /**
