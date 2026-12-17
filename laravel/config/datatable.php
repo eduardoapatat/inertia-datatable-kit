@@ -31,4 +31,18 @@ return [
 
     'max_sorts' => 3,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Global search
+    |--------------------------------------------------------------------------
+    |
+    | ?search= is cut at this many characters and words: every word is one
+    | more condition over every searchable column.
+    |
+    */
+
+    'max_search_length' => 100,
+
+    'max_search_words' => 10,
+
 ];

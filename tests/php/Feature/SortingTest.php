@@ -2,17 +2,7 @@
 
 declare(strict_types=1);
 
-use Illuminate\Testing\TestResponse;
 use Tests\Fixtures\Models\Product;
-
-/**
- * @return list<string>
- */
-function names(TestResponse $response): array
-{
-    /** @var list<string> */
-    return array_column($response->assertOk()->json('data'), 'name');
-}
 
 it('sorts by a sortable column in both directions', function (string $sort, array $expected): void {
     Product::factory()->create(['name' => 'Silla']);

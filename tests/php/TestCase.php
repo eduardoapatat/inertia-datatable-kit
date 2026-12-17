@@ -10,6 +10,7 @@ use Orchestra\Testbench\TestCase as Orchestra;
 use Tests\Fixtures\Tables\DefaultSortedProductsTable;
 use Tests\Fixtures\Tables\NamedProductsTable;
 use Tests\Fixtures\Tables\ProductsTable;
+use Tests\Fixtures\Tables\RestockProductsTable;
 
 abstract class TestCase extends Orchestra
 {
@@ -33,6 +34,7 @@ abstract class TestCase extends Orchestra
         $router->get('/products', fn () => ProductsTable::make());
         $router->get('/named-products', fn () => NamedProductsTable::make());
         $router->get('/default-sorted-products', fn () => DefaultSortedProductsTable::make());
+        $router->get('/restock-products', fn () => RestockProductsTable::make());
     }
 
     /**

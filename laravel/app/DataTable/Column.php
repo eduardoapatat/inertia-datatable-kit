@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DataTable;
 
 use Illuminate\Support\Str;
+use LogicException;
 
 /**
  * A column of the table: what the data is, not how it looks. Presentation belongs to the frontend.
@@ -14,6 +15,8 @@ final class Column
     private ?string $label = null;
 
     private bool $sortable = false;
+
+    private bool $searchable = false;
 
     private function __construct(
         public readonly string $id,
@@ -58,7 +61,31 @@ final class Column
     }
 
     /**
-     * @return array{id: string, type: string, label: string, sortable: bool}
+     * Includes the column in the global search (?search=…): every word must appear in some
+     * searchable column. Text only for now: a number is searched by exact value, which comes
+     * with the number filters.
+     */
+    public function searchable(bool $searchable = true): self
+    {
+        if ($searchable && $this->type !== ColumnType::Text) {
+            throw new LogicException(sprintf(
+                'Column "%s": only text columns are searchable for now; searching numbers comes with the number filters.',
+                $this->id,
+            ));
+        }
+
+        $this->searchable = $searchable;
+
+        return $this;
+    }
+
+    public function isSearchable(): bool
+    {
+        return $this->searchable;
+    }
+
+    /**
+     * @return array{id: string, type: string, label: string, sortable: bool, searchable: bool}
      */
     public function toArray(): array
     {
@@ -69,6 +96,7 @@ final class Column
             'type' => $this->type->value,
             'label' => is_string($label) ? $label : $this->id,
             'sortable' => $this->sortable,
+            'searchable' => $this->searchable,
         ];
     }
 }

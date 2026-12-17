@@ -116,10 +116,10 @@ it('describes the columns with their type and a translatable label', function ()
     $this->getJson('/products')
         ->assertOk()
         ->assertJsonPath('meta.columns', [
-            ['id' => 'name', 'type' => 'text', 'label' => 'Nombre', 'sortable' => true],
-            ['id' => 'sku', 'type' => 'text', 'label' => 'SKU', 'sortable' => true],
-            ['id' => 'price', 'type' => 'number', 'label' => 'Precio', 'sortable' => true],
-            ['id' => 'stock', 'type' => 'number', 'label' => 'Unidades en stock', 'sortable' => false],
+            ['id' => 'name', 'type' => 'text', 'label' => 'Nombre', 'sortable' => true, 'searchable' => true],
+            ['id' => 'sku', 'type' => 'text', 'label' => 'SKU', 'sortable' => true, 'searchable' => true],
+            ['id' => 'price', 'type' => 'number', 'label' => 'Precio', 'sortable' => true, 'searchable' => false],
+            ['id' => 'stock', 'type' => 'number', 'label' => 'Unidades en stock', 'sortable' => false, 'searchable' => false],
         ]);
 });
 

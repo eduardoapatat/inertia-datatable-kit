@@ -94,9 +94,12 @@ abstract class DataTable implements Arrayable, Responsable
         $perPage = $this->perPageFrom($request, $perPageOptions);
         $page = $this->positiveInteger($request->query($this->parameter('page'))) ?? 1;
         $sort = $this->sortFrom($request, $columns);
+        $searchable = array_values(array_filter($columns, fn (Column $column): bool => $column->isSearchable()));
+        $search = $searchable === [] ? '' : $this->searchFrom($request);
 
         $query = $this->query();
         $model = $query->getModel();
+        $this->applySearch($query, $searchable, $search);
         $this->applySort($query, $sort !== [] ? $sort : SortItem::parseList($this->defaultSort()));
 
         $paginator = $this->paginate($query, $perPage, $page)
@@ -109,6 +112,7 @@ abstract class DataTable implements Arrayable, Responsable
             // Only the requested sort: echoing the default one would show it as the user's choice,
             // and removing it would bring it back.
             'sort' => array_map(fn (SortItem $item): array => $item->toArray(), $sort),
+            'search' => $search,
             'row_key' => $model->getKeyName(),
             'columns' => array_map(fn (Column $column): array => $column->toArray(), $columns),
         ]]);
@@ -171,6 +175,67 @@ abstract class DataTable implements Arrayable, Responsable
         }
 
         return $paginator;
+    }
+
+    /**
+     * The requested search, trimmed and cut at config('datatable.max_search_length').
+     */
+    private function searchFrom(Request $request): string
+    {
+        $value = $request->query($this->parameter('search'));
+        $maxLength = config('datatable.max_search_length', 100);
+
+        return is_string($value) ? trim(mb_substr(trim($value), 0, is_int($maxLength) ? $maxLength : 100)) : '';
+    }
+
+    /**
+     * Every word must appear in some searchable column. It goes in as a scope so Eloquent groups
+     * the table's own conditions: "stock = 0 or price > 1000" stays one condition next to it.
+     *
+     * @param  Builder<covariant Model>  $query
+     * @param  list<Column>  $columns
+     */
+    private function applySearch(Builder $query, array $columns, string $search): void
+    {
+        $maxWords = config('datatable.max_search_words', 10);
+        $words = preg_split('/\s+/u', mb_strtolower($search), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = array_slice(array_values(array_unique($words)), 0, is_int($maxWords) ? $maxWords : 10);
+
+        if ($columns === [] || $words === []) {
+            return;
+        }
+
+        $query->withGlobalScope('datatable.search', function (Builder $query) use ($columns, $words): void {
+            foreach ($words as $word) {
+                $query->where(function (Builder $group) use ($columns, $word): void {
+                    foreach ($columns as $column) {
+                        $group->orWhere(fn (Builder $where) => $this->whereContains($where, $where->qualifyColumn($column->id), $word));
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * Case-insensitive "contains", with the user's % and _ matched literally. Laravel's
+     * whereLike() escapes nothing and SQLite has no default escape character in LIKE, so
+     * SQLite gets an explicit ESCAPE.
+     *
+     * @param  Builder<covariant Model>  $query
+     */
+    private function whereContains(Builder $query, string $column, string $value): void
+    {
+        $pattern = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value).'%';
+
+        if ($query->getModel()->getConnection()->getDriverName() === 'sqlite') {
+            // Raw SQL with a safe identifier: the column is a searchable one and wrap() quotes it.
+            // @phpstan-ignore argument.type
+            $query->whereRaw($query->getGrammar()->wrap($column)." like ? escape '\\'", [$pattern]);
+
+            return;
+        }
+
+        $query->whereLike($column, $pattern);
     }
 
     /**

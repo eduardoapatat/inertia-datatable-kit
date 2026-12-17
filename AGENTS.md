@@ -23,7 +23,7 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 
 ## Verifying at runtime
 
-- Response = Laravel's paginated resource (`data`, `links`, `meta`); the table adds `per_page_options`, `sort`, `row_key` and `columns` inside `meta` via `additional()`. No other top-level keys. `toArray()` (the Inertia prop) gives the same payload.
+- Response = Laravel's paginated resource (`data`, `links`, `meta`); the table adds `per_page_options`, `sort`, `search`, `row_key` and `columns` inside `meta` via `additional()`. No other top-level keys. `toArray()` (the Inertia prop) gives the same payload.
 - Tables implement `Responsable`: tests hit real routes (`get('/products?page=2')`) and assert on the JSON the frontend receives.
 - Default database is in-memory SQLite. MySQL and Postgres: set `DB_CONNECTION=mysql|pgsql` plus Testbench's `DB_*` variables.
 
@@ -38,9 +38,11 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 - Only declared columns (plus the row key) ever reach the response: never the whole model.
 - Every value read from the query string is validated; invalid input falls back to the default, it never throws or reaches SQL.
 - Sort order is the same on every database: rows without a value last in both directions, the primary key as the last tie-breaker.
-- Raw SQL only with identifiers that passed an allow-list and `wrap()`. Larastan rejects non-literal raw SQL; the one allowed exception carries a `@phpstan-ignore argument.type` with the reason next to it.
+- Raw SQL only with identifiers that passed an allow-list and `wrap()`. Larastan rejects non-literal raw SQL; each exception (nulls-last sorting, the SQLite LIKE ESCAPE) carries a `@phpstan-ignore argument.type` with the reason next to it.
 
 ## Pitfalls
 
 - Fixture migrations run through `migrateFreshUsing()`, not `loadMigrationsFrom()`: on Postgres the latter's rollback deadlocks with the open test transaction.
 - `tests/Pest.php` lives in `tests/`, not `tests/php/`: Pest only reads it from the test root.
+- Conditions added to the table's `query()` go in through a global scope (`withGlobalScope`), so Eloquent groups the table's own `orWhere`s instead of mixing them with ours.
+- Search is case-insensitive everywhere but accent-sensitive on Postgres and SQLite (MySQL's collation ignores accents). Known limitation; fixing it needs database extensions.

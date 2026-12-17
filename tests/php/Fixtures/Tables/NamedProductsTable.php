@@ -22,7 +22,7 @@ final class NamedProductsTable extends DataTable
     public function columns(): array
     {
         return [
-            Column::text('name')->sortable(),
+            Column::text('name')->sortable()->searchable(),
         ];
     }
 
