@@ -7,6 +7,7 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 ## Layout
 
 - `laravel/`: copied as-is onto the app root (`cp -r laravel/. my-app/`). Mirrors the destination paths: `app/DataTable/` (namespace `App\DataTable`), `config/`, `lang/`.
+- An app's own tables extend `App\DataTable\DataTable` and live in `app/Tables/` (fixtures: `tests/php/Fixtures/Tables`).
 - `vue/`, `react/`: frontend files, also mirroring the destination (`resources/js/...`).
 - `tests/php/`: Pest + Testbench over `laravel/`. Fixtures in `tests/php/Fixtures` (namespace `Tests\Fixtures`). Never copied.
 - `composer.json` is dev-only: it exists to test the kit, the app that copies the files does not install anything from it.
@@ -18,6 +19,7 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 
 ## Verifying at runtime
 
+- Response = Laravel's paginated resource (`data`, `links`, `meta`); the table adds `per_page_options`, `row_key` and `columns` inside `meta` via `additional()`. No other top-level keys. `toArray()` (the Inertia prop) gives the same payload.
 - Tables implement `Responsable`: tests hit real routes (`get('/products?page=2')`) and assert on the JSON the frontend receives.
 - Default database is in-memory SQLite. MySQL and Postgres: set `DB_CONNECTION=mysql|pgsql` plus Testbench's `DB_*` variables.
 

@@ -13,4 +13,4 @@ arch('uses strict types')
 // The kit is copied into any Laravel app: it may only use itself, PHP and the framework.
 arch('the kit does not depend on the app or the tests')
     ->expect('App\DataTable')
-    ->toOnlyUse(['App\DataTable', 'Illuminate']);
+    ->toOnlyUse(['App\DataTable', 'Illuminate', '__', 'app', 'config']);

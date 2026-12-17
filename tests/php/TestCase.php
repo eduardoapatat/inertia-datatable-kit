@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tests;
 
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Routing\Router;
 use Orchestra\Testbench\TestCase as Orchestra;
+use Tests\Fixtures\Tables\NamedProductsTable;
+use Tests\Fixtures\Tables\ProductsTable;
 
 abstract class TestCase extends Orchestra
 {
@@ -17,6 +20,17 @@ abstract class TestCase extends Orchestra
     {
         // In-memory SQLite by default; MySQL and Postgres come from DB_CONNECTION and Testbench's DB_* variables.
         $app['config']->set('database.default', getenv('DB_CONNECTION') ?: 'testing');
+        // The kit's config, as it is once copied into an app's config/.
+        $app['config']->set('datatable', require __DIR__.'/../../laravel/config/datatable.php');
+    }
+
+    /**
+     * @param  Router  $router
+     */
+    protected function defineRoutes($router): void
+    {
+        $router->get('/products', fn () => ProductsTable::make());
+        $router->get('/named-products', fn () => NamedProductsTable::make());
     }
 
     /**
