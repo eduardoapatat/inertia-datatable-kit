@@ -204,6 +204,5 @@ it('rejects a column on what is not a supported to-one relation', function (Clos
 })->with([
     'no such method' => [fn () => Product::query(), 'missing.name', 'Column "missing.name": '.Product::class.' has no relation missing()'],
     'not a relation' => [fn () => Product::query(), 'label.name', 'Column "label.name": '.Product::class.'::label() does not return a relation'],
-    'to-many' => [fn () => Category::query(), 'products.name', 'Column "products.name": products() is a HasMany relation; use belongsTo, hasOne, hasOneThrough or morphOne'],
-    'morphTo' => [fn () => Image::query(), 'imageable.name', 'Column "imageable.name": imageable() is a MorphTo relation; use belongsTo, hasOne, hasOneThrough or morphOne'],
+    'morphTo' => [fn () => Image::query(), 'imageable.name', 'Column "imageable.name": imageable() is a MorphTo relation; use belongsTo, hasOne, hasOneThrough, morphOne, hasMany, morphMany, belongsToMany or hasManyThrough.'],
 ]);

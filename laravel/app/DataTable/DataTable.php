@@ -15,8 +15,12 @@ use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -26,6 +30,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use LogicException;
 use stdClass;
 
@@ -41,6 +46,13 @@ use stdClass;
  */
 abstract class DataTable implements Arrayable, Responsable
 {
+    /**
+     * The ids of the columns of a to-many relation in this request: their value is a list.
+     *
+     * @var array<string, true>
+     */
+    private array $toMany = [];
+
     /**
      * @return Builder<covariant Model>
      */
@@ -115,6 +127,7 @@ abstract class DataTable implements Arrayable, Responsable
         $query = $this->query();
         $model = $query->getModel();
         $relations = [];
+        $this->toMany = [];
 
         foreach ($columns as $column) {
             if ($column->isFaceted() && ! $column->isFilterable()) {
@@ -122,7 +135,11 @@ abstract class DataTable implements Arrayable, Responsable
             }
 
             if ($column->relation !== null) {
-                $this->relation($model, $column->relation, $column->id);
+                if ($this->isToMany($this->relation($model, $column->relation, $column->id))) {
+                    $this->checkToMany($column);
+                    $this->toMany[$column->id] = true;
+                }
+
                 $relations[$column->relation] = $column->relation;
             }
         }
@@ -154,7 +171,7 @@ abstract class DataTable implements Arrayable, Responsable
             'filters' => array_map(fn (FilterItem $filter): array => $filter->toArray(), $filters),
             'search' => $search,
             'row_key' => $model->getKeyName(),
-            'columns' => array_map(fn (Column $column): array => $column->toArray(), $columns),
+            'columns' => array_map(fn (Column $column): array => $column->toArray() + (isset($this->toMany[$column->id]) ? ['multiple' => true] : []), $columns),
             // An object even without facets: the frontend reads it by column id.
             'facets' => $facets === [] ? new stdClass : $facets,
         ]]);
@@ -226,25 +243,35 @@ abstract class DataTable implements Arrayable, Responsable
         $this->applyFilters($query, array_values(array_filter($filters, fn (FilterItem $filter): bool => $filter->column->id !== $column->id)));
         $this->applySearch($query, $searchable, $search);
 
-        // One value per row: a relation value comes from the same subquery as its sort.
-        $values = $column->relation === null
-            ? $query->select($query->qualifyColumn($column->attribute).' as facet_value')
-            : $query->select(['facet_value' => $this->relatedRows($query->getModel(), $column->relation, $column->attribute, $column->id)->limit(1)]);
-        $facet = $query->getModel()->getConnection()->query()->fromSub($values, 'facet');
-
-        if (in_array($column->type, [ColumnType::Number, ColumnType::Date, ColumnType::DateTime], true)) {
-            $bounds = $facet->selectRaw('min(facet_value) as min_value, max(facet_value) as max_value')->first();
-
-            return [
-                'min' => $this->boundFrom($column, $bounds?->min_value),
-                'max' => $this->boundFrom($column, $bounds?->max_value),
-            ];
-        }
-
         $counts = [];
         $empty = 0;
 
-        foreach ($facet->select('facet_value')->selectRaw('count(*) as facet_count')->groupBy('facet_value')->get() as $row) {
+        if (isset($this->toMany[$column->id])) {
+            $rows = $this->toManyCounts(clone $query, $column);
+            // A scope, like the filters: the table's own orWhere stays one condition next to it.
+            $empty = $query->withGlobalScope('datatable.facet', function (Builder $rows) use ($column): void {
+                $this->whereOn($rows, $column, fn (Builder $where, string $value) => $this->whereNotEmpty($where, $value, false), not: true);
+            })->count();
+        } else {
+            // One value per row: a relation value comes from the same subquery as its sort.
+            $values = $column->relation === null
+                ? $query->select($query->qualifyColumn($column->attribute).' as facet_value')
+                : $query->select(['facet_value' => $this->relatedRows($query->getModel(), $column->relation, $column->attribute, $column->id)->limit(1)]);
+            $facet = $query->getModel()->getConnection()->query()->fromSub($values, 'facet');
+
+            if (in_array($column->type, [ColumnType::Number, ColumnType::Date, ColumnType::DateTime], true)) {
+                $bounds = $facet->selectRaw('min(facet_value) as min_value, max(facet_value) as max_value')->first();
+
+                return [
+                    'min' => $this->boundFrom($column, $bounds?->min_value),
+                    'max' => $this->boundFrom($column, $bounds?->max_value),
+                ];
+            }
+
+            $rows = $facet->select('facet_value')->selectRaw('count(*) as facet_count')->groupBy('facet_value')->get();
+        }
+
+        foreach ($rows as $row) {
             $count = is_numeric($row->facet_count) ? (int) $row->facet_count : 0;
             $value = $row->facet_value === null ? null : $this->valueOf($column, $row->facet_value);
 
@@ -267,6 +294,30 @@ abstract class DataTable implements Arrayable, Responsable
             ...array_map(fn (int|string|bool $value): array => ['value' => $value, 'count' => $counts[var_export($value, true)] ?? 0], $values),
             ['value' => null, 'count' => $empty],
         ];
+    }
+
+    /**
+     * Rows per related value of a to-many column: a row counts once in each value it has. The
+     * existence query of whereHas() refers to the parent table by its name, so the filtered rows
+     * are cross joined under that name and its correlation joins them (pivot, through table and
+     * the constraints of the relation method included).
+     *
+     * @param  Builder<covariant Model>  $rows
+     * @return Collection<int, stdClass>
+     */
+    private function toManyCounts(Builder $rows, Column $column): Collection
+    {
+        $model = $rows->getModel();
+        $related = $this->relatedRows($model, (string) $column->relation, $column->attribute, $column->id)
+            ->addSelect($model->getQualifiedKeyName().' as facet_row')
+            ->crossJoinSub($rows, $model->getTable());
+
+        return $model->getConnection()->query()
+            ->fromSub($related, 'facet')
+            ->select('facet_value')
+            ->selectRaw('count(distinct facet_row) as facet_count')
+            ->groupBy('facet_value')
+            ->get();
     }
 
     /**
@@ -724,6 +775,10 @@ abstract class DataTable implements Arrayable, Responsable
         [$name, $attribute] = explode('.', $item->id, 2);
         $model = $query->getModel();
 
+        if ($this->isToMany($this->relation($model, $name, $item->id))) {
+            throw new LogicException(sprintf('Column "%s": a column of the to-many relation %s() cannot be sorted.', $item->id, $name));
+        }
+
         $query->orderBy($this->relatedRows($model, $name, $attribute, $item->id)->select(new Expression('count(*) > 0')), 'desc');
         $query->orderBy($this->relatedRows($model, $name, $attribute, $item->id)->limit(1), $item->desc ? 'desc' : 'asc');
     }
@@ -742,15 +797,15 @@ abstract class DataTable implements Arrayable, Responsable
             ->mergeConstraintsFrom($relation->getQuery());
         $column = $rows->qualifyColumn($attribute);
 
-        return $rows->whereNotNull($column)->select($column);
+        return $rows->whereNotNull($column)->select($column.' as facet_value');
     }
 
     /**
      * The to-one relation a column reads, checked once per request: the message names what to use.
      *
-     * @return BelongsTo<Model, Model>|HasOne<Model, Model>|HasOneThrough<Model, Model, Model>|MorphOne<Model, Model>
+     * @return BelongsTo<Model, Model>|HasOne<Model, Model>|HasOneThrough<Model, Model, Model>|MorphOne<Model, Model>|HasMany<Model, Model>|MorphMany<Model, Model>|BelongsToMany<Model, Model>|HasManyThrough<Model, Model, Model>
      */
-    private function relation(Model $model, string $name, string $columnId): BelongsTo|HasOne|HasOneThrough|MorphOne
+    private function relation(Model $model, string $name, string $columnId): BelongsTo|HasOne|HasOneThrough|MorphOne|HasMany|MorphMany|BelongsToMany|HasManyThrough
     {
         if (! method_exists($model, $name)) {
             throw new LogicException(sprintf('Column "%s": %s has no relation %s().', $columnId, $model::class, $name));
@@ -763,10 +818,11 @@ abstract class DataTable implements Arrayable, Responsable
             throw new LogicException(sprintf('Column "%s": %s::%s() does not return a relation.', $columnId, $model::class, $name));
         }
 
-        // A morphTo has no single related table to read from; to-many relations give a list, not a value.
-        if ($relation instanceof MorphTo || ! ($relation instanceof BelongsTo || $relation instanceof HasOne || $relation instanceof HasOneThrough || $relation instanceof MorphOne)) {
+        // A morphTo has no single related table to read from.
+        if ($relation instanceof MorphTo || ! ($relation instanceof BelongsTo || $relation instanceof HasOne || $relation instanceof HasOneThrough || $relation instanceof MorphOne
+            || $relation instanceof HasMany || $relation instanceof MorphMany || $relation instanceof BelongsToMany || $relation instanceof HasManyThrough)) {
             throw new LogicException(sprintf(
-                'Column "%s": %s() is a %s relation; use belongsTo, hasOne, hasOneThrough or morphOne.',
+                'Column "%s": %s() is a %s relation; use belongsTo, hasOne, hasOneThrough, morphOne, hasMany, morphMany, belongsToMany or hasManyThrough.',
                 $columnId,
                 $name,
                 substr((string) strrchr($relation::class, '\\'), 1),
@@ -774,6 +830,63 @@ abstract class DataTable implements Arrayable, Responsable
         }
 
         return $relation;
+    }
+
+    private function isToMany(object $relation): bool
+    {
+        return $relation instanceof HasMany || $relation instanceof MorphMany || $relation instanceof BelongsToMany || $relation instanceof HasManyThrough;
+    }
+
+    /**
+     * A list of values can be filtered ("some value is …") and searched, but it has no single
+     * value to sort by, and a range or a day of a list has no meaning a filter could keep.
+     */
+    private function checkToMany(Column $column): void
+    {
+        if ($column->type !== ColumnType::Option && $column->type !== ColumnType::Text) {
+            throw new LogicException(sprintf('Column "%s": a %s column cannot read the to-many relation %s(); use an option or a text column, whose filter takes a list.', $column->id, $column->type->value, $column->relation));
+        }
+
+        if ($column->isSortable()) {
+            throw new LogicException(sprintf('Column "%s": a column of the to-many relation %s() cannot be sorted.', $column->id, $column->relation));
+        }
+    }
+
+    /**
+     * The distinct values of a to-many column: the declared options in their order, then the
+     * values no option declares; text sorted. Rows without a value are left out.
+     *
+     * @param  iterable<mixed>  $related
+     * @return list<mixed>
+     */
+    private function listOf(Column $column, iterable $related): array
+    {
+        $values = [];
+
+        foreach ($related as $model) {
+            $value = $model instanceof Model ? $this->valueOf($column, $model->getAttribute($column->attribute)) : null;
+
+            if ($value !== null && ! ($column->type === ColumnType::Text && $value === '') && ! in_array($value, $values, true)) {
+                $values[] = $value;
+            }
+        }
+
+        $byText = fn (mixed $a, mixed $b): int => strcmp(is_scalar($a) ? (string) $a : '', is_scalar($b) ? (string) $b : '');
+
+        if ($column->type === ColumnType::Text) {
+            usort($values, $byText);
+
+            return $values;
+        }
+
+        $declared = array_values(array_filter(
+            array_map(fn (ColumnOption $option): int|string => $option->value, $column->options()),
+            fn (int|string $option): bool => in_array($option, $values, true),
+        ));
+        $unknown = array_values(array_filter($values, fn (mixed $value): bool => ! in_array($value, $declared, true)));
+        usort($unknown, $byText);
+
+        return [...$declared, ...$unknown];
     }
 
     /**
@@ -787,6 +900,13 @@ abstract class DataTable implements Arrayable, Responsable
         $row = [$model->getKeyName() => $model->getKey()];
 
         foreach ($columns as $column) {
+            if (isset($this->toMany[$column->id])) {
+                $related = $model->getRelationValue((string) $column->relation);
+                $row[$column->id] = $this->listOf($column, is_iterable($related) ? $related : []);
+
+                continue;
+            }
+
             $source = $column->relation === null ? $model : $model->getRelationValue($column->relation);
             $row[$column->id] = $this->valueOf($column, $source instanceof Model ? $source->getAttribute($column->attribute) : null);
         }

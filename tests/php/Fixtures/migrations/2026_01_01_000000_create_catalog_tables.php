@@ -52,6 +52,24 @@ return new class extends Migration
             $table->date('expires_on')->nullable();
         });
 
+        Schema::create('tags', function (Blueprint $table) {
+            $table->id();
+            $table->string('name')->nullable();
+            $table->boolean('active')->default(true);
+        });
+
+        // No unique key on purpose: a product may get the same tag twice.
+        Schema::create('product_tag', function (Blueprint $table) {
+            $table->foreignId('product_id');
+            $table->foreignId('tag_id');
+        });
+
+        Schema::create('reviews', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('product_id');
+            $table->string('author')->nullable();
+        });
+
         Schema::create('images', function (Blueprint $table) {
             $table->id();
             $table->morphs('imageable');
@@ -62,6 +80,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('images');
+        Schema::dropIfExists('reviews');
+        Schema::dropIfExists('product_tag');
+        Schema::dropIfExists('tags');
         Schema::dropIfExists('product_details');
         Schema::dropIfExists('managers');
         Schema::dropIfExists('products');

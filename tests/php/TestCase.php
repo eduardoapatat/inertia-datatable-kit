@@ -19,6 +19,7 @@ use Tests\Fixtures\Tables\ProductsTable;
 use Tests\Fixtures\Tables\RelationsTable;
 use Tests\Fixtures\Tables\RestockProductsTable;
 use Tests\Fixtures\Tables\StockTable;
+use Tests\Fixtures\Tables\ToManyTable;
 
 abstract class TestCase extends Orchestra
 {
@@ -57,6 +58,7 @@ abstract class TestCase extends Orchestra
         $router->get('/facets-santiago', fn () => FacetsTable::make(zone: 'America/Santiago'));
         $router->get('/facets-tokyo', fn () => FacetsTable::make(zone: 'Asia/Tokyo'));
         $router->get('/named-facets', fn () => FacetsTable::make(tableName: 'fac'));
+        $router->get('/to-many', fn () => ToManyTable::make());
     }
 
     /**

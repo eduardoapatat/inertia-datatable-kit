@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 use Tests\Fixtures\Models\Category;
 use Tests\Fixtures\Models\Product;
+use Tests\Fixtures\Models\Tag;
 
 /*
  * A randomized differential test of everything at once: seeded rows and query strings, valid
@@ -16,16 +18,20 @@ use Tests\Fixtures\Models\Product;
 const INVENTORY_COLUMNS = [
     'name' => 'text', 'sku' => 'text', 'price' => 'number', 'rating' => 'number',
     'featured' => 'boolean', 'status' => 'option', 'priority' => 'option',
-    'released_on' => 'date', 'published_at' => 'datetime', 'category.name' => 'text',
+    'released_on' => 'date', 'published_at' => 'datetime', 'category.name' => 'text', 'tags.name' => 'option',
 ];
+
+// Columns of a to-many relation: their cell is a list.
+const INVENTORY_LISTS = ['tags.name'];
 
 const INVENTORY_SORTABLE = ['name', 'price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at', 'category.name'];
 
-const INVENTORY_FACETED = ['price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at'];
+const INVENTORY_FACETED = ['price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at', 'tags.name'];
 
 const INVENTORY_OPTIONS = [
     'status' => ['draft' => 'Draft', 'active' => 'Active', 'archived' => 'Archived'],
     'priority' => [1 => 'High', 2 => 'Medium', 3 => 'Low'],
+    'tags.name' => ['sale' => 'Sale', 'eco' => 'Eco', 'new' => 'New'],
 ];
 
 const INVENTORY_PER_PAGE_OPTIONS = [10, 20, 30, 50];
@@ -61,6 +67,13 @@ function inventoryRows(Randomizer $random, int $count): array
         $categories[Category::query()->create(['name' => $name])->getKey()] = $name;
     }
 
+    // "old" is not a declared option; one tag has no name.
+    $tags = [];
+
+    foreach (['sale', 'eco', 'new', 'old', null] as $name) {
+        $tags[Tag::query()->create(['name' => $name])->getKey()] = $name;
+    }
+
     for ($i = 0; $i < $count; $i++) {
         $attributes = [
             'name' => inventoryPick($random, ['a', 'aa', 'ab', 'abc', 'b', 'ba', 'bca', 'c', 'cab', 'cc']),
@@ -78,7 +91,21 @@ function inventoryRows(Randomizer $random, int $count): array
             'category_id' => inventoryPick($random, [null, ...array_keys($categories)]),
         ];
 
-        $rows[] = ['id' => Product::query()->create($attributes)->getKey()] + $attributes + ['category.name' => $attributes['category_id'] === null ? null : $categories[$attributes['category_id']]];
+        $id = Product::query()->create($attributes)->getKey();
+        $names = [];
+
+        // Up to three tags, the same one maybe twice.
+        for ($n = $random->getInt(0, 3); $n > 0; $n--) {
+            $tag = inventoryPick($random, array_keys($tags));
+            DB::table('product_tag')->insert(['product_id' => $id, 'tag_id' => $tag]);
+            $names[] = $tags[$tag];
+        }
+
+        $rows[] = ['id' => $id] + $attributes + [
+            'category.name' => $attributes['category_id'] === null ? null : $categories[$attributes['category_id']],
+            // The declared options in their order, then the unknown ones.
+            'tags.name' => [...array_values(array_intersect(['sale', 'eco', 'new'], $names)), ...(in_array('old', $names, true) ? ['old'] : [])],
+        ];
     }
 
     return $rows;
@@ -159,6 +186,7 @@ function inventoryFilterValue(Randomizer $random, string $id): mixed
     ];
     $options = [
         'status' => ['draft', 'active', 'archived', 'deleted', 'Draft', ' draft ', ''],
+        'tags.name' => ['sale', 'eco', 'new', 'old', 'Sale', ' eco ', ''],
         'priority' => ['1', '2', '3', '4', '1.0', '01', ' 2 ', ''],
     ];
 
@@ -407,7 +435,8 @@ function inventoryMatchesFilter(array $row, array $filter): bool
 {
     $id = $filter['id'];
     $cell = $row[$id];
-    $isEmpty = $cell === null || (INVENTORY_COLUMNS[$id] === 'text' && $cell === '');
+    $isList = in_array($id, INVENTORY_LISTS, true);
+    $isEmpty = $isList ? $cell === [] : $cell === null || (INVENTORY_COLUMNS[$id] === 'text' && $cell === '');
     $value = $filter['value'];
     $empty = $filter['empty'] ?? null;
 
@@ -419,7 +448,8 @@ function inventoryMatchesFilter(array $row, array $filter): bool
         'text' => inventoryContains($cell, $value),
         'number' => $cell !== null && ($value[0] === null || $cell >= $value[0]) && ($value[1] === null || $cell <= $value[1]),
         'boolean' => $cell === $value,
-        'option' => $cell !== null && in_array($cell, $value, true),
+        // A list matches when some of its values is one of them.
+        'option' => $isList ? array_intersect($cell, $value) !== [] : $cell !== null && in_array($cell, $value, true),
         // The day of the value, in UTC like the app and the table.
         'date', 'datetime' => $cell !== null && ($value[0] === null || substr($cell, 0, 10) >= $value[0]) && ($value[1] === null || substr($cell, 0, 10) <= $value[1]),
     };
@@ -451,8 +481,10 @@ function inventoryMatchesWord(array $row, string $word): bool
     }
 
     foreach (INVENTORY_OPTIONS as $id => $labels) {
-        if ($row[$id] !== null && str_contains(mb_strtolower($labels[$row[$id]]), $word)) {
-            return true;
+        foreach ((array) $row[$id] as $value) {
+            if (isset($labels[$value]) && str_contains(mb_strtolower($labels[$value]), $word)) {
+                return true;
+            }
         }
     }
 
@@ -510,9 +542,11 @@ function inventoryFacets(array $rows, array $state): array
         }
 
         $values = $type === 'boolean' ? [true, false] : array_keys(INVENTORY_OPTIONS[$id]);
+        // A list counts once in each value it has, and as empty without values.
+        $has = fn (mixed $cell, mixed $value): bool => is_array($cell) ? in_array($value, $cell, true) : $cell === $value;
         $facets[$id] = [
-            ...array_map(fn (mixed $value): array => ['value' => $value, 'count' => count(array_filter($cells, fn (mixed $cell): bool => $cell === $value))], $values),
-            ['value' => null, 'count' => count(array_filter($cells, fn (mixed $cell): bool => $cell === null))],
+            ...array_map(fn (mixed $value): array => ['value' => $value, 'count' => count(array_filter($cells, fn (mixed $cell): bool => $has($cell, $value)))], $values),
+            ['value' => null, 'count' => count(array_filter($cells, fn (mixed $cell): bool => $cell === null || $cell === []))],
         ];
     }
 

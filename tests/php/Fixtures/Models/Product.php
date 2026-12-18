@@ -7,8 +7,12 @@ namespace Tests\Fixtures\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Tests\Fixtures\Enums\ProductStatus;
 use Tests\Fixtures\Factories\ProductFactory;
@@ -80,6 +84,50 @@ class Product extends Model
     public function image(): MorphOne
     {
         return $this->morphOne(Image::class, 'imageable');
+    }
+
+    /**
+     * @return BelongsToMany<Tag, $this>
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class);
+    }
+
+    /**
+     * The tags only while they are active: a constraint of the relation method.
+     *
+     * @return BelongsToMany<Tag, $this>
+     */
+    public function activeTags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class)->where('active', true);
+    }
+
+    /**
+     * @return HasMany<Review, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /**
+     * @return MorphMany<Image, $this>
+     */
+    public function images(): MorphMany
+    {
+        return $this->morphMany(Image::class, 'imageable');
+    }
+
+    /**
+     * The managers of the product's category, through categories.
+     *
+     * @return HasManyThrough<Manager, Category, $this>
+     */
+    public function managers(): HasManyThrough
+    {
+        return $this->hasManyThrough(Manager::class, Category::class, 'id', 'category_id', 'category_id', 'id');
     }
 
     /**

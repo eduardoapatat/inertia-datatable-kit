@@ -41,6 +41,7 @@ final class InventoryTable extends DataTable
             Column::date('released_on')->sortable()->filterable()->faceted(),
             Column::dateTime('published_at')->sortable()->filterable()->faceted(),
             Column::text('category.name')->sortable()->searchable()->filterable(),
+            Column::option('tags.name', ['sale' => 'Sale', 'eco' => 'Eco', 'new' => 'New'])->searchable()->filterable()->faceted(),
         ];
     }
 }
