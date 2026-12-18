@@ -21,6 +21,8 @@ const INVENTORY_COLUMNS = [
 
 const INVENTORY_SORTABLE = ['name', 'price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at', 'category.name'];
 
+const INVENTORY_FACETED = ['price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at'];
+
 const INVENTORY_OPTIONS = [
     'status' => ['draft' => 'Draft', 'active' => 'Active', 'archived' => 'Archived'],
     'priority' => [1 => 'High', 2 => 'Medium', 3 => 'Low'],
@@ -458,31 +460,73 @@ function inventoryMatchesWord(array $row, string $word): bool
 }
 
 /**
+ * The table's own query, the filters (but the one of $except) and every word of the search.
+ *
+ * @param  array<string, mixed>  $row
+ * @param  array<string, mixed>  $state
+ */
+function inventoryKeeps(array $row, array $state, ?string $except = null): bool
+{
+    if (! ($row['stock'] > 0 || $row['cost'] > 1000)) {
+        return false;
+    }
+
+    foreach ($state['filters'] as $filter) {
+        if ($filter['id'] !== $except && ! inventoryMatchesFilter($row, $filter)) {
+            return false;
+        }
+    }
+
+    foreach ($state['words'] as $word) {
+        if (! inventoryMatchesWord($row, $word)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/**
+ * Each facet over the rows of every filter but its column's own.
+ *
+ * @param  list<array<string, mixed>>  $rows
+ * @param  array<string, mixed>  $state
+ * @return array<string, mixed>
+ */
+function inventoryFacets(array $rows, array $state): array
+{
+    $facets = [];
+
+    foreach (INVENTORY_FACETED as $id) {
+        $cells = array_column(array_filter($rows, fn (array $row): bool => inventoryKeeps($row, $state, $id)), $id);
+        $type = INVENTORY_COLUMNS[$id];
+
+        if (in_array($type, ['number', 'date', 'datetime'], true)) {
+            // The day of an instant in UTC, the zone of the app and the table.
+            $values = array_map(fn (mixed $cell): mixed => $type === 'number' ? $cell : substr($cell, 0, 10), array_filter($cells, fn (mixed $cell): bool => $cell !== null));
+            $facets[$id] = ['min' => $values === [] ? null : min($values), 'max' => $values === [] ? null : max($values)];
+
+            continue;
+        }
+
+        $values = $type === 'boolean' ? [true, false] : array_keys(INVENTORY_OPTIONS[$id]);
+        $facets[$id] = [
+            ...array_map(fn (mixed $value): array => ['value' => $value, 'count' => count(array_filter($cells, fn (mixed $cell): bool => $cell === $value))], $values),
+            ['value' => null, 'count' => count(array_filter($cells, fn (mixed $cell): bool => $cell === null))],
+        ];
+    }
+
+    return $facets;
+}
+
+/**
  * @param  list<array<string, mixed>>  $rows
  * @param  array<string, mixed>  $state
  * @return array{total: int, last_page: int, page: int, rows: list<array<string, mixed>>}
  */
 function inventoryExpected(array $rows, array $state, ?int $page = null): array
 {
-    $rows = array_values(array_filter($rows, function (array $row) use ($state): bool {
-        if (! ($row['stock'] > 0 || $row['cost'] > 1000)) {
-            return false;
-        }
-
-        foreach ($state['filters'] as $filter) {
-            if (! inventoryMatchesFilter($row, $filter)) {
-                return false;
-            }
-        }
-
-        foreach ($state['words'] as $word) {
-            if (! inventoryMatchesWord($row, $word)) {
-                return false;
-            }
-        }
-
-        return true;
-    }));
+    $rows = array_values(array_filter($rows, fn (array $row): bool => inventoryKeeps($row, $state)));
 
     $sort = $state['sort'];
     usort($rows, function (array $a, array $b) use ($sort): int {
@@ -596,6 +640,7 @@ it('answers every query like the contract says, on any database', function (int 
             ->and($json['meta']['sort'])->toBe($state['sort'], $context)
             ->and($json['meta']['filters'])->toBe(inventoryJson($state['filters']), $context)
             ->and($json['meta']['search'])->toBe($state['search'], $context)
+            ->and($json['meta']['facets'])->toBe(inventoryJson(inventoryFacets($rows, $state)), $context)
             ->and($json['meta']['per_page_options'])->toBe(INVENTORY_PER_PAGE_OPTIONS, $context);
 
         // The echo is the state the frontend keeps: sent back, it gives the same page and state.
@@ -615,7 +660,7 @@ it('answers every query like the contract says, on any database', function (int 
         $named = array_combine(array_map(fn (string $key): string => "inv_{$key}", array_keys($query)), $query);
         parse_str(http_build_query($named + inventoryQuery($random)), $namedQuery);
         $other = $this->getJson('/named-inventory?'.http_build_query($namedQuery))->assertOk()->json();
-        expect([$other['data'], $other['meta']['total'], $other['meta']['sort'], $other['meta']['filters'], $other['meta']['search']])
-            ->toBe([$json['data'], $json['meta']['total'], $json['meta']['sort'], $json['meta']['filters'], $json['meta']['search']], "{$context} (named table)");
+        expect([$other['data'], $other['meta']['total'], $other['meta']['sort'], $other['meta']['filters'], $other['meta']['search'], $other['meta']['facets']])
+            ->toBe([$json['data'], $json['meta']['total'], $json['meta']['sort'], $json['meta']['filters'], $json['meta']['search'], $json['meta']['facets']], "{$context} (named table)");
     }
 })->with(range(1, 20));

@@ -11,6 +11,7 @@ use Tests\Fixtures\Tables\CatalogTable;
 use Tests\Fixtures\Tables\CategoriesTable;
 use Tests\Fixtures\Tables\DatesTable;
 use Tests\Fixtures\Tables\DefaultSortedProductsTable;
+use Tests\Fixtures\Tables\FacetsTable;
 use Tests\Fixtures\Tables\InventoryTable;
 use Tests\Fixtures\Tables\NamedProductsTable;
 use Tests\Fixtures\Tables\OptionsTable;
@@ -52,6 +53,10 @@ abstract class TestCase extends Orchestra
         $router->get('/named-inventory', fn () => InventoryTable::make('inv'));
         $router->get('/relations', fn () => RelationsTable::make());
         $router->get('/categories', fn () => CategoriesTable::make());
+        $router->get('/facets', fn () => FacetsTable::make());
+        $router->get('/facets-santiago', fn () => FacetsTable::make(zone: 'America/Santiago'));
+        $router->get('/facets-tokyo', fn () => FacetsTable::make(zone: 'Asia/Tokyo'));
+        $router->get('/named-facets', fn () => FacetsTable::make(tableName: 'fac'));
     }
 
     /**

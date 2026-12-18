@@ -23,7 +23,7 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 
 ## Verifying at runtime
 
-- Response = Laravel's paginated resource (`data`, `links`, `meta`); the table adds `per_page_options`, `sort`, `filters`, `search`, `row_key` and `columns` inside `meta` via `additional()`. No other top-level keys. `toArray()` (the Inertia prop) gives the same payload.
+- Response = Laravel's paginated resource (`data`, `links`, `meta`); the table adds `per_page_options`, `sort`, `filters`, `search`, `row_key`, `columns` and `facets` inside `meta` via `additional()`. No other top-level keys. `toArray()` (the Inertia prop) gives the same payload.
 - Tables implement `Responsable`: tests hit real routes (`get('/products?page=2')`) and assert on the JSON the frontend receives.
 - `tests/php/Feature/OracleTest.php` compares hundreds of seeded random query strings (valid and invalid) with an in-memory model of this contract, on every database; `HostileInputTest.php` sends NUL bytes, invalid UTF-8 and malformed shapes to every parameter. A change to the contract updates that model in the same change.
 - Default database is in-memory SQLite. MySQL and Postgres: set `DB_CONNECTION=mysql|pgsql` plus Testbench's `DB_*` variables.
@@ -35,6 +35,7 @@ The original package (`eduardoapatat/laravel-inertia-datatable`) is the referenc
 - Columns are explicit (`Column::text('name')`): no inference from casts or the schema.
 - A column from a to-one relation (belongsTo, hasOne, hasOneThrough, morphOne) has the path as its id, one level: `Column::text('category.name')`. The path is the key everywhere: `data` (flat, `"category.name": "Books"`), `sort=category.name`, `filter[category.name]=x`, `meta`. A missing related row is an empty value.
 - Query string contract: `page`, `per_page`, `sort=-price,name` (JSON:API), `search`, `filter[col]=value` (operator implied by the column type), lists as `filter[status][]=a&filter[status][]=b` (never comma-separated: values may hold commas). Explicit operators, when they come, go in brackets (`filter[price][gte]=10`), never as a value prefix. `meta.sort` and `meta.filters` use TanStack's `SortingState` and `ColumnFiltersState` shapes; filter values follow the shape of TanStack's built-in filter for the type (text: string; number: [min, max]; boolean: true/false; options: the declared values, typed, in the order of the options; date and datetime: [from, to] as `YYYY-MM-DD`, whole days). Every filterable column also takes `filter[col][empty]=true|false` (echoed as `empty` next to `value`): alone it keeps only the rows without/with a value; next to a range or options, `true` adds the rows without a value with OR, inside that column's group.
+- `->faceted()` columns get `meta.facets[id]` (always an object): options and booleans as `[{value, count}]` in declared order, 0 included, then `{value: null, count}`; numbers and days as `{min, max}` (a datetime's days in the table's `timezone()`). Counted over the table's query, the search and every filter but the column's own (TanStack's faceted row model). Text columns cannot be faceted.
 
 ## Invariants
 

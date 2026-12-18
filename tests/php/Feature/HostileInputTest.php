@@ -72,6 +72,7 @@ function hostileGet(TestCase $test, array $query): array
     $json = $test->getJson('/inventory?'.http_build_query($query))->assertOk()->json();
 
     expect(array_keys($json))->toBe(['data', 'links', 'meta']);
+    expect(array_keys($json['meta']['facets']))->toBe(['price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at']);
 
     foreach ($json['data'] as $row) {
         expect(array_keys($row))->toBe(['id', 'name', 'sku', 'price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at', 'category.name']);

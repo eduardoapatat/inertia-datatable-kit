@@ -33,13 +33,13 @@ final class InventoryTable extends DataTable
         return [
             Column::text('name')->sortable()->searchable()->filterable(),
             Column::text('sku')->searchable()->filterable(),
-            Column::number('price')->sortable()->searchable()->filterable(),
-            Column::number('rating')->sortable()->searchable()->filterable(),
-            Column::boolean('featured')->sortable()->filterable(),
-            Column::option('status', ProductStatus::class)->sortable()->searchable()->filterable(),
-            Column::option('priority', [1 => 'High', 2 => 'Medium', 3 => 'Low'])->sortable()->searchable()->filterable(),
-            Column::date('released_on')->sortable()->filterable(),
-            Column::dateTime('published_at')->sortable()->filterable(),
+            Column::number('price')->sortable()->searchable()->filterable()->faceted(),
+            Column::number('rating')->sortable()->searchable()->filterable()->faceted(),
+            Column::boolean('featured')->sortable()->filterable()->faceted(),
+            Column::option('status', ProductStatus::class)->sortable()->searchable()->filterable()->faceted(),
+            Column::option('priority', [1 => 'High', 2 => 'Medium', 3 => 'Low'])->sortable()->searchable()->filterable()->faceted(),
+            Column::date('released_on')->sortable()->filterable()->faceted(),
+            Column::dateTime('published_at')->sortable()->filterable()->faceted(),
             Column::text('category.name')->sortable()->searchable()->filterable(),
         ];
     }

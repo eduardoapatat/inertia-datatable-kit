@@ -22,6 +22,8 @@ final class Column
 
     private bool $filterable = false;
 
+    private bool $faceted = false;
+
     /** @var list<ColumnOption> */
     private array $options = [];
 
@@ -212,6 +214,27 @@ final class Column
     public function isFilterable(): bool
     {
         return $this->filterable;
+    }
+
+    /**
+     * Sends in meta.facets what the filter of this column can offer, over the rows of every
+     * other filter and the search: the rows of each option (options and booleans, and the rows
+     * without a value), or the lowest and highest value (numbers and days). One query each.
+     */
+    public function faceted(bool $faceted = true): self
+    {
+        if ($faceted && $this->type === ColumnType::Text) {
+            throw new LogicException(sprintf('Column "%s": a text column cannot be faceted; use an option column for a list of values.', $this->id));
+        }
+
+        $this->faceted = $faceted;
+
+        return $this;
+    }
+
+    public function isFaceted(): bool
+    {
+        return $this->faceted;
     }
 
     /**

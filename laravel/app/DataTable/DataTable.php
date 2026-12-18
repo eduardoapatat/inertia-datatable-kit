@@ -27,6 +27,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Pagination\LengthAwarePaginator;
 use LogicException;
+use stdClass;
 
 /**
  * A server-side table: reads its state from the query string (?page=2&per_page=20) and
@@ -116,6 +117,10 @@ abstract class DataTable implements Arrayable, Responsable
         $relations = [];
 
         foreach ($columns as $column) {
+            if ($column->isFaceted() && ! $column->isFilterable()) {
+                throw new LogicException(sprintf('Column "%s": a faceted column must be filterable.', $column->id));
+            }
+
             if ($column->relation !== null) {
                 $this->relation($model, $column->relation, $column->id);
                 $relations[$column->relation] = $column->relation;
@@ -127,6 +132,14 @@ abstract class DataTable implements Arrayable, Responsable
         $this->applyFilters($query, $filters);
         $this->applySearch($query, $searchable, $search);
         $this->applySort($query, $sort !== [] ? $sort : SortItem::parseList($this->defaultSort()));
+
+        $facets = [];
+
+        foreach ($columns as $column) {
+            if ($column->isFaceted()) {
+                $facets[$column->id] = $this->facet($column, $filters, $searchable, $search);
+            }
+        }
 
         $paginator = $this->paginate($query, $perPage, $page)
             ->withQueryString()
@@ -142,6 +155,8 @@ abstract class DataTable implements Arrayable, Responsable
             'search' => $search,
             'row_key' => $model->getKeyName(),
             'columns' => array_map(fn (Column $column): array => $column->toArray(), $columns),
+            // An object even without facets: the frontend reads it by column id.
+            'facets' => $facets === [] ? new stdClass : $facets,
         ]]);
     }
 
@@ -195,6 +210,82 @@ abstract class DataTable implements Arrayable, Responsable
 
         /** @var array<string, mixed> */
         return $this->toResponse($request)->getData(true);
+    }
+
+    /**
+     * The faceted row model: the rows of the table's query, the search and every filter but the
+     * column's own, so the other options still show the rows they would add.
+     *
+     * @param  list<FilterItem>  $filters
+     * @param  list<Column>  $searchable
+     * @return list<array{value: int|string|bool|null, count: int}>|array{min: int|float|string|null, max: int|float|string|null}
+     */
+    private function facet(Column $column, array $filters, array $searchable, string $search): array
+    {
+        $query = $this->query();
+        $this->applyFilters($query, array_values(array_filter($filters, fn (FilterItem $filter): bool => $filter->column->id !== $column->id)));
+        $this->applySearch($query, $searchable, $search);
+
+        // One value per row: a relation value comes from the same subquery as its sort.
+        $values = $column->relation === null
+            ? $query->select($query->qualifyColumn($column->attribute).' as facet_value')
+            : $query->select(['facet_value' => $this->relatedRows($query->getModel(), $column->relation, $column->attribute, $column->id)->limit(1)]);
+        $facet = $query->getModel()->getConnection()->query()->fromSub($values, 'facet');
+
+        if (in_array($column->type, [ColumnType::Number, ColumnType::Date, ColumnType::DateTime], true)) {
+            $bounds = $facet->selectRaw('min(facet_value) as min_value, max(facet_value) as max_value')->first();
+
+            return [
+                'min' => $this->boundFrom($column, $bounds?->min_value),
+                'max' => $this->boundFrom($column, $bounds?->max_value),
+            ];
+        }
+
+        $counts = [];
+        $empty = 0;
+
+        foreach ($facet->select('facet_value')->selectRaw('count(*) as facet_count')->groupBy('facet_value')->get() as $row) {
+            $count = is_numeric($row->facet_count) ? (int) $row->facet_count : 0;
+            $value = $row->facet_value === null ? null : $this->valueOf($column, $row->facet_value);
+
+            if ($value === null) {
+                $empty += $row->facet_value === null ? $count : 0;
+
+                continue;
+            }
+
+            // A stored value no option declares is not offered (valueOf passes it as it is).
+            $key = var_export($value, true);
+            $counts[$key] = ($counts[$key] ?? 0) + $count;
+        }
+
+        $values = $column->type === ColumnType::Boolean
+            ? [true, false]
+            : array_map(fn (ColumnOption $option): int|string => $option->value, $column->options());
+
+        return [
+            ...array_map(fn (int|string|bool $value): array => ['value' => $value, 'count' => $counts[var_export($value, true)] ?? 0], $values),
+            ['value' => null, 'count' => $empty],
+        ];
+    }
+
+    /**
+     * The lowest or highest value of a number or day facet; for an instant, its day in the
+     * table's time zone, the zone the days of the filter are in.
+     */
+    private function boundFrom(Column $column, mixed $value): int|float|string|null
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if ($column->type !== ColumnType::DateTime) {
+            $bound = $this->valueOf($column, $value);
+
+            return is_int($bound) || is_float($bound) || is_string($bound) ? $bound : null;
+        }
+
+        return $this->instantFrom($value)?->setTimezone(new DateTimeZone($this->timezone()))->format('Y-m-d');
     }
 
     /**
@@ -633,19 +724,25 @@ abstract class DataTable implements Arrayable, Responsable
         [$name, $attribute] = explode('.', $item->id, 2);
         $model = $query->getModel();
 
-        $related = function () use ($model, $name, $item): Builder {
-            // A new relation each time: a self-referencing one renames the table of its related model.
-            $relation = $this->relation($model, $name, $item->id);
+        $query->orderBy($this->relatedRows($model, $name, $attribute, $item->id)->select(new Expression('count(*) > 0')), 'desc');
+        $query->orderBy($this->relatedRows($model, $name, $attribute, $item->id)->limit(1), $item->desc ? 'desc' : 'asc');
+    }
 
-            return $relation->getRelationExistenceQuery($relation->getRelated()->newQuery(), $model->newQuery())
-                ->mergeConstraintsFrom($relation->getQuery());
-        };
+    /**
+     * The related rows of each row that have a value, selecting it: correlated to the outer
+     * query, with the constraints of the relation method, as whereHas() does.
+     *
+     * @return Builder<Model>
+     */
+    private function relatedRows(Model $model, string $name, string $attribute, string $columnId): Builder
+    {
+        // A new relation each time: a self-referencing one renames the table of its related model.
+        $relation = $this->relation($model, $name, $columnId);
+        $rows = $relation->getRelationExistenceQuery($relation->getRelated()->newQuery(), $model->newQuery())
+            ->mergeConstraintsFrom($relation->getQuery());
+        $column = $rows->qualifyColumn($attribute);
 
-        $hasValue = $related();
-        $query->orderBy($hasValue->whereNotNull($hasValue->qualifyColumn($attribute))->select(new Expression('count(*) > 0')), 'desc');
-        $value = $related();
-        $column = $value->qualifyColumn($attribute);
-        $query->orderBy($value->whereNotNull($column)->select($column)->limit(1), $item->desc ? 'desc' : 'asc');
+        return $rows->whereNotNull($column)->select($column);
     }
 
     /**
@@ -708,13 +805,14 @@ abstract class DataTable implements Arrayable, Responsable
         }
 
         return match ($column->type) {
-            ColumnType::Number => is_int($value) || is_float($value) ? $value : $this->numberFrom($value),
+            ColumnType::Number => $this->numberFrom($value),
             ColumnType::Boolean => is_bool($value) ? $value : $this->booleanFromDatabase($value),
             ColumnType::Text => $value,
             // The value as declared in the options; one they do not know goes as it is.
             ColumnType::Option => $column->optionFor($value)->value ?? ($value instanceof BackedEnum ? $value->value : $value),
             ColumnType::Date => $this->dayFrom($value),
-            ColumnType::DateTime => $this->instantFrom($value),
+            // In UTC, as ISO 8601: any JavaScript engine reads it and shows it in the user's zone.
+            ColumnType::DateTime => $this->instantFrom($value)?->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
         };
     }
 
@@ -732,9 +830,9 @@ abstract class DataTable implements Arrayable, Responsable
     }
 
     /**
-     * In UTC, as ISO 8601: any JavaScript engine reads it and shows it in the user's zone.
+     * A stored instant; one without an offset is in the zone Laravel writes it in.
      */
-    private function instantFrom(mixed $value): ?string
+    private function instantFrom(mixed $value): ?DateTimeImmutable
     {
         try {
             $instant = $value instanceof DateTimeInterface
@@ -744,7 +842,7 @@ abstract class DataTable implements Arrayable, Responsable
             return null;
         }
 
-        return $instant?->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+        return $instant;
     }
 
     /**
@@ -757,15 +855,22 @@ abstract class DataTable implements Arrayable, Responsable
         return new DateTimeZone(is_string($zone) ? $zone : 'UTC');
     }
 
+    /**
+     * A number that is not finite is none: SQLite keeps one over the double range as Infinity,
+     * which JSON cannot hold, and it would break every response of the table.
+     */
     private function numberFrom(mixed $value): int|float|null
     {
-        if (! is_string($value) || ! is_numeric($value)) {
-            return null;
+        if (is_int($value)) {
+            return $value;
         }
 
-        $integer = filter_var($value, FILTER_VALIDATE_INT);
+        if (is_string($value) && is_numeric($value)) {
+            $integer = filter_var($value, FILTER_VALIDATE_INT);
+            $value = $integer !== false ? $integer : (float) $value;
+        }
 
-        return $integer !== false ? $integer : (float) $value;
+        return is_int($value) || (is_float($value) && is_finite($value)) ? $value : null;
     }
 
     private function booleanFromDatabase(mixed $value): ?bool
