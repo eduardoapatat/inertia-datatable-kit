@@ -10,9 +10,17 @@ return new class extends Migration
 {
     public function up(): void
     {
+        Schema::create('categories', function (Blueprint $table) {
+            $table->id();
+            $table->string('name')->nullable();
+            $table->foreignId('parent_id')->nullable();
+            $table->boolean('active')->default(true);
+        });
+
         Schema::create('products', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->foreignId('category_id')->nullable();
             $table->string('sku')->nullable();
             $table->unsignedInteger('price')->nullable();
             $table->unsignedInteger('stock');
@@ -27,10 +35,36 @@ return new class extends Migration
             $table->unsignedInteger('cost');
             $table->timestamps();
         });
+
+        // Same column name as categories: a hasOneThrough query must qualify it.
+        Schema::create('managers', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('category_id');
+            $table->string('name')->nullable();
+        });
+
+        Schema::create('product_details', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('product_id');
+            $table->unsignedInteger('weight')->nullable();
+            $table->boolean('fragile')->nullable();
+            $table->string('finish')->nullable();
+            $table->date('expires_on')->nullable();
+        });
+
+        Schema::create('images', function (Blueprint $table) {
+            $table->id();
+            $table->morphs('imageable');
+            $table->string('path')->nullable();
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('images');
+        Schema::dropIfExists('product_details');
+        Schema::dropIfExists('managers');
         Schema::dropIfExists('products');
+        Schema::dropIfExists('categories');
     }
 };

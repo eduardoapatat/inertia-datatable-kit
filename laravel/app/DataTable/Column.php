@@ -25,10 +25,28 @@ final class Column
     /** @var list<ColumnOption> */
     private array $options = [];
 
+    /** The to-one relation the value comes from ("category" in "category.name"), or null. */
+    public readonly ?string $relation;
+
+    /** The attribute holding the value, on the model or on the related one ("name"). */
+    public readonly string $attribute;
+
     private function __construct(
         public readonly string $id,
         public readonly ColumnType $type,
-    ) {}
+    ) {
+        $path = explode('.', $id);
+
+        if (count($path) > 2) {
+            throw new LogicException(sprintf('Column "%s": only one relation level is supported, as "relation.attribute".', $id));
+        }
+
+        if (in_array('', $path, true)) {
+            throw new LogicException(sprintf('Column "%s": a relation column is written "relation.attribute".', $id));
+        }
+
+        [$this->relation, $this->attribute] = count($path) === 2 ? $path : [null, $id];
+    }
 
     public static function text(string $id): self
     {
@@ -204,7 +222,7 @@ final class Column
         $column = [
             'id' => $this->id,
             'type' => $this->type->value,
-            'label' => self::translate($this->label ?? Str::headline($this->id)),
+            'label' => self::translate($this->label ?? Str::headline(str_replace('.', ' ', $this->id))),
             'sortable' => $this->sortable,
             'searchable' => $this->searchable,
             'filterable' => $this->filterable,

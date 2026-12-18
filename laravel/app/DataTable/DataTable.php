@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DataTable;
 
 use BackedEnum;
+use Closure;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
@@ -13,6 +14,12 @@ use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -106,6 +113,17 @@ abstract class DataTable implements Arrayable, Responsable
 
         $query = $this->query();
         $model = $query->getModel();
+        $relations = [];
+
+        foreach ($columns as $column) {
+            if ($column->relation !== null) {
+                $this->relation($model, $column->relation, $column->id);
+                $relations[$column->relation] = $column->relation;
+            }
+        }
+
+        // Each relation loads once for the whole page, never once per row.
+        $query->with(array_values($relations));
         $this->applyFilters($query, $filters);
         $this->applySearch($query, $searchable, $search);
         $this->applySort($query, $sort !== [] ? $sort : SortItem::parseList($this->defaultSort()));
@@ -322,18 +340,19 @@ abstract class DataTable implements Arrayable, Responsable
             foreach ($filters as $filter) {
                 // One group per column: its OR (a range or the rows without a value) stays inside it.
                 $query->where(function (Builder $where) use ($filter): void {
-                    $column = $where->qualifyColumn($filter->column->id);
-                    $isText = $filter->column->type === ColumnType::Text;
+                    $type = $filter->column->type;
+                    $notEmpty = fn (Builder $query, string $column) => $this->whereNotEmpty($query, $column, $type === ColumnType::Text);
 
                     if ($filter->value !== null) {
-                        $where->where(fn (Builder $value) => $this->whereValue($value, $column, $filter->column->type, $filter->value));
+                        $this->whereOn($where, $filter->column, fn (Builder $query, string $column) => $this->whereValue($query, $column, $type, $filter->value));
                     }
 
+                    // Empty is "no value": with a relation, also no related row at all.
                     if ($filter->empty === true) {
                         // With a value, empty adds its rows: "between 10 and 100" AND "empty" never holds.
-                        $where->where(fn (Builder $empty) => $this->whereEmpty($empty, $column, $isText), boolean: $filter->value === null ? 'and' : 'or');
+                        $this->whereOn($where, $filter->column, $notEmpty, $filter->value === null ? 'and' : 'or', not: true);
                     } elseif ($filter->empty === false) {
-                        $where->where(fn (Builder $notEmpty) => $this->whereNotEmpty($notEmpty, $column, $isText));
+                        $this->whereOn($where, $filter->column, $notEmpty);
                     }
                 });
             }
@@ -391,20 +410,30 @@ abstract class DataTable implements Arrayable, Responsable
     }
 
     /**
-     * No value: NULL, and for text also '' (a blank SKU and a missing one are the same to a user).
+     * A condition on the column: on the model's own one, or on the related one inside whereHas(),
+     * which applies the constraints of the relation method. With not, the condition must not
+     * hold: for a relation, no related row may meet it, so a row without one passes.
      *
      * @param  Builder<covariant Model>  $query
+     * @param  Closure(Builder<covariant Model>, string): void  $condition  receives the qualified column
+     * @param  'and'|'or'  $boolean
      */
-    private function whereEmpty(Builder $query, string $column, bool $isText): void
+    private function whereOn(Builder $query, Column $column, Closure $condition, string $boolean = 'and', bool $not = false): void
     {
-        $query->whereNull($column);
+        if ($column->relation === null) {
+            $nested = fn (Builder $where) => $condition($where, $where->qualifyColumn($column->attribute));
+            $not ? $query->whereNot($nested, boolean: $boolean) : $query->where($nested, boolean: $boolean);
 
-        if ($isText) {
-            $query->orWhere($column, '');
+            return;
         }
+
+        // The related query qualifies with its alias: Eloquent renames the table of a self-referencing relation.
+        $query->has($column->relation, $not ? '<' : '>=', 1, $boolean, fn (Builder $related) => $condition($related, $related->qualifyColumn($column->attribute)));
     }
 
     /**
+     * A value: not NULL, and for text also not '' (a blank SKU and a missing one are the same to a user).
+     *
      * @param  Builder<covariant Model>  $query
      */
     private function whereNotEmpty(Builder $query, string $column, bool $isText): void
@@ -441,7 +470,7 @@ abstract class DataTable implements Arrayable, Responsable
                     foreach ($columns as $column) {
                         if ($column->type === ColumnType::Number) {
                             if ($number !== null) {
-                                $group->orWhere(fn (Builder $where) => $this->whereNumber($where, $where->qualifyColumn($column->id), '=', $number));
+                                $this->whereOn($group, $column, fn (Builder $where, string $qualified) => $this->whereNumber($where, $qualified, '=', $number), 'or');
                             }
 
                             continue;
@@ -452,13 +481,16 @@ abstract class DataTable implements Arrayable, Responsable
                             $matches = array_filter($column->options(), fn (ColumnOption $option): bool => str_contains(mb_strtolower($option->label), $word));
 
                             if ($matches !== []) {
-                                $group->orWhereIn($group->qualifyColumn($column->id), array_map(fn (ColumnOption $option): int|string => $option->value, array_values($matches)));
+                                $values = array_map(fn (ColumnOption $option): int|string => $option->value, array_values($matches));
+                                $this->whereOn($group, $column, function (Builder $where, string $qualified) use ($values): void {
+                                    $where->whereIn($qualified, $values);
+                                }, 'or');
                             }
 
                             continue;
                         }
 
-                        $group->orWhere(fn (Builder $where) => $this->whereContains($where, $where->qualifyColumn($column->id), $word));
+                        $this->whereOn($group, $column, fn (Builder $where, string $qualified) => $this->whereContains($where, $qualified, $word), 'or');
                     }
 
                     // A word no searchable column can take (text on number columns only) matches no row:
@@ -566,6 +598,12 @@ abstract class DataTable implements Arrayable, Responsable
         $isKeySorted = false;
 
         foreach ($sort as $item) {
+            if (str_contains($item->id, '.')) {
+                $this->sortByRelation($query, $item);
+
+                continue;
+            }
+
             $column = $model->qualifyColumn($item->id);
 
             // Raw SQL with a safe identifier: the id passed the sortable allow-list (or comes from
@@ -583,6 +621,65 @@ abstract class DataTable implements Arrayable, Responsable
     }
 
     /**
+     * A correlated subquery per row, not a join: a join repeats or mixes rows and leaves
+     * columns like id ambiguous. The subqueries take the related rows that have a value, with
+     * the constraints of the relation method, as whereHas() does; "has one" goes first, so a
+     * row without a value (or without a related row) goes last in both directions.
+     *
+     * @param  Builder<covariant Model>  $query
+     */
+    private function sortByRelation(Builder $query, SortItem $item): void
+    {
+        [$name, $attribute] = explode('.', $item->id, 2);
+        $model = $query->getModel();
+
+        $related = function () use ($model, $name, $item): Builder {
+            // A new relation each time: a self-referencing one renames the table of its related model.
+            $relation = $this->relation($model, $name, $item->id);
+
+            return $relation->getRelationExistenceQuery($relation->getRelated()->newQuery(), $model->newQuery())
+                ->mergeConstraintsFrom($relation->getQuery());
+        };
+
+        $hasValue = $related();
+        $query->orderBy($hasValue->whereNotNull($hasValue->qualifyColumn($attribute))->select(new Expression('count(*) > 0')), 'desc');
+        $value = $related();
+        $column = $value->qualifyColumn($attribute);
+        $query->orderBy($value->whereNotNull($column)->select($column)->limit(1), $item->desc ? 'desc' : 'asc');
+    }
+
+    /**
+     * The to-one relation a column reads, checked once per request: the message names what to use.
+     *
+     * @return BelongsTo<Model, Model>|HasOne<Model, Model>|HasOneThrough<Model, Model, Model>|MorphOne<Model, Model>
+     */
+    private function relation(Model $model, string $name, string $columnId): BelongsTo|HasOne|HasOneThrough|MorphOne
+    {
+        if (! method_exists($model, $name)) {
+            throw new LogicException(sprintf('Column "%s": %s has no relation %s().', $columnId, $model::class, $name));
+        }
+
+        /** @var mixed $relation */
+        $relation = Relation::noConstraints(fn (): mixed => $model->{$name}());
+
+        if (! $relation instanceof Relation) {
+            throw new LogicException(sprintf('Column "%s": %s::%s() does not return a relation.', $columnId, $model::class, $name));
+        }
+
+        // A morphTo has no single related table to read from; to-many relations give a list, not a value.
+        if ($relation instanceof MorphTo || ! ($relation instanceof BelongsTo || $relation instanceof HasOne || $relation instanceof HasOneThrough || $relation instanceof MorphOne)) {
+            throw new LogicException(sprintf(
+                'Column "%s": %s() is a %s relation; use belongsTo, hasOne, hasOneThrough or morphOne.',
+                $columnId,
+                $name,
+                substr((string) strrchr($relation::class, '\\'), 1),
+            ));
+        }
+
+        return $relation;
+    }
+
+    /**
      * The row key and the declared columns only: never every attribute of the model.
      *
      * @param  list<Column>  $columns
@@ -593,7 +690,8 @@ abstract class DataTable implements Arrayable, Responsable
         $row = [$model->getKeyName() => $model->getKey()];
 
         foreach ($columns as $column) {
-            $row[$column->id] = $this->valueOf($column, $model->getAttribute($column->id));
+            $source = $column->relation === null ? $model : $model->getRelationValue($column->relation);
+            $row[$column->id] = $this->valueOf($column, $source instanceof Model ? $source->getAttribute($column->attribute) : null);
         }
 
         return $row;

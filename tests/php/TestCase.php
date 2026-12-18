@@ -8,12 +8,14 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Routing\Router;
 use Orchestra\Testbench\TestCase as Orchestra;
 use Tests\Fixtures\Tables\CatalogTable;
+use Tests\Fixtures\Tables\CategoriesTable;
 use Tests\Fixtures\Tables\DatesTable;
 use Tests\Fixtures\Tables\DefaultSortedProductsTable;
 use Tests\Fixtures\Tables\InventoryTable;
 use Tests\Fixtures\Tables\NamedProductsTable;
 use Tests\Fixtures\Tables\OptionsTable;
 use Tests\Fixtures\Tables\ProductsTable;
+use Tests\Fixtures\Tables\RelationsTable;
 use Tests\Fixtures\Tables\RestockProductsTable;
 use Tests\Fixtures\Tables\StockTable;
 
@@ -48,6 +50,8 @@ abstract class TestCase extends Orchestra
         $router->get('/dates-santiago', fn () => DatesTable::make(zone: 'America/Santiago'));
         $router->get('/inventory', fn () => InventoryTable::make());
         $router->get('/named-inventory', fn () => InventoryTable::make('inv'));
+        $router->get('/relations', fn () => RelationsTable::make());
+        $router->get('/categories', fn () => CategoriesTable::make());
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Random\Engine\Mt19937;
 use Random\Randomizer;
+use Tests\Fixtures\Models\Category;
 use Tests\Fixtures\Models\Product;
 
 /*
@@ -15,10 +16,10 @@ use Tests\Fixtures\Models\Product;
 const INVENTORY_COLUMNS = [
     'name' => 'text', 'sku' => 'text', 'price' => 'number', 'rating' => 'number',
     'featured' => 'boolean', 'status' => 'option', 'priority' => 'option',
-    'released_on' => 'date', 'published_at' => 'datetime',
+    'released_on' => 'date', 'published_at' => 'datetime', 'category.name' => 'text',
 ];
 
-const INVENTORY_SORTABLE = ['name', 'price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at'];
+const INVENTORY_SORTABLE = ['name', 'price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at', 'category.name'];
 
 const INVENTORY_OPTIONS = [
     'status' => ['draft' => 'Draft', 'active' => 'Active', 'archived' => 'Archived'],
@@ -44,13 +45,19 @@ function inventoryChance(Randomizer $random, int $percent): bool
 }
 
 /**
- * Only lowercase letters in the sortable text column: every collation orders them alike.
+ * Only lowercase letters in the sortable text columns: every collation orders them alike. A
+ * product may have no category, or one without a name or with a blank one.
  *
  * @return list<array<string, mixed>>
  */
 function inventoryRows(Randomizer $random, int $count): array
 {
     $rows = [];
+    $categories = [];
+
+    foreach ([null, '', 'a', 'ab', 'b', 'ba', 'c', 'cab'] as $name) {
+        $categories[Category::query()->create(['name' => $name])->getKey()] = $name;
+    }
 
     for ($i = 0; $i < $count; $i++) {
         $attributes = [
@@ -66,9 +73,10 @@ function inventoryRows(Randomizer $random, int $count): array
             'shelf' => inventoryPick($random, [null, '10', '20']),
             'released_on' => inventoryPick($random, [null, '2026-01-31', '2026-02-01', '2026-02-28', '2026-12-17', '2027-01-01']),
             'published_at' => inventoryPick($random, [null, '2026-12-16 23:59:59', '2026-12-17 00:00:00', '2026-12-17 12:30:00', '2026-12-17 23:59:59', '2026-12-18 00:00:00', '2027-01-01 08:00:00']),
+            'category_id' => inventoryPick($random, [null, ...array_keys($categories)]),
         ];
 
-        $rows[] = ['id' => Product::query()->create($attributes)->getKey()] + $attributes;
+        $rows[] = ['id' => Product::query()->create($attributes)->getKey()] + $attributes + ['category.name' => $attributes['category_id'] === null ? null : $categories[$attributes['category_id']]];
     }
 
     return $rows;
@@ -428,7 +436,7 @@ function inventoryMatchesWord(array $row, string $word): bool
 {
     $number = inventoryNumber($word);
 
-    foreach (['name', 'sku'] as $id) {
+    foreach (['name', 'sku', 'category.name'] as $id) {
         if (inventoryContains($row[$id], $word)) {
             return true;
         }

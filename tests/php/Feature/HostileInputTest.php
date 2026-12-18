@@ -56,6 +56,8 @@ dataset('parameters', [
     'option list' => [fn (string $value): array => ['filter' => ['priority' => [$value]]], true],
     'date filter' => [fn (string $value): array => ['filter' => ['released_on' => $value]], true],
     'datetime bounds' => [fn (string $value): array => ['filter' => ['published_at' => ['gte' => $value, 'lte' => $value]]], true],
+    'relation filter' => [fn (string $value): array => ['filter' => ['category.name' => $value]], true],
+    'relation sort' => [fn (string $value): array => ['sort' => "category.{$value}"], true],
     'filter key' => [fn (string $value): array => ['filter' => [$value => 'a']], false],
     'operator key' => [fn (string $value): array => ['filter' => ['price' => [$value => '1']]], false],
     'parameter name' => [fn (string $value): array => [$value => 'a'], false],
@@ -72,7 +74,7 @@ function hostileGet(TestCase $test, array $query): array
     expect(array_keys($json))->toBe(['data', 'links', 'meta']);
 
     foreach ($json['data'] as $row) {
-        expect(array_keys($row))->toBe(['id', 'name', 'sku', 'price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at']);
+        expect(array_keys($row))->toBe(['id', 'name', 'sku', 'price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at', 'category.name']);
     }
 
     return $json;
@@ -112,4 +114,6 @@ it('answers parameters in shapes they do not take', function (array $query): voi
     'an operator on a boolean' => [['filter' => ['featured' => ['gte' => '1']]]],
     'a deep day' => [['filter' => ['released_on' => ['gte' => ['2026-12-17']]]]],
     'a list of days' => [['filter' => ['published_at' => ['2026-12-17']]]],
+    'a relation as nested keys' => [['filter' => ['category' => ['name' => 'a']]]],
+    'relation paths that are not columns' => [['sort' => 'category.id,category.parent.name,.name,category.,manager.name']],
 ]);
