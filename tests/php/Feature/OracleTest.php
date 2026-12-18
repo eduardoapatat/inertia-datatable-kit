@@ -19,14 +19,16 @@ const INVENTORY_COLUMNS = [
     'name' => 'text', 'sku' => 'text', 'price' => 'number', 'rating' => 'number',
     'featured' => 'boolean', 'status' => 'option', 'priority' => 'option',
     'released_on' => 'date', 'published_at' => 'datetime', 'category.name' => 'text', 'tags.name' => 'option',
+    // Computed by the table's query: withCount('tags') and priority * 10 + stock.
+    'tags_count' => 'number', 'score' => 'number',
 ];
 
 // Columns of a to-many relation: their cell is a list.
 const INVENTORY_LISTS = ['tags.name'];
 
-const INVENTORY_SORTABLE = ['name', 'price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at', 'category.name'];
+const INVENTORY_SORTABLE = ['name', 'price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at', 'category.name', 'tags_count', 'score'];
 
-const INVENTORY_FACETED = ['price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at', 'tags.name'];
+const INVENTORY_FACETED = ['price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at', 'tags.name', 'tags_count', 'score'];
 
 const INVENTORY_OPTIONS = [
     'status' => ['draft' => 'Draft', 'active' => 'Active', 'archived' => 'Archived'],
@@ -105,6 +107,8 @@ function inventoryRows(Randomizer $random, int $count): array
             'category.name' => $attributes['category_id'] === null ? null : $categories[$attributes['category_id']],
             // The declared options in their order, then the unknown ones.
             'tags.name' => [...array_values(array_intersect(['sale', 'eco', 'new'], $names)), ...(in_array('old', $names, true) ? ['old'] : [])],
+            'tags_count' => count($names),
+            'score' => $attributes['priority'] === null ? null : $attributes['priority'] * 10 + $attributes['stock'],
         ];
     }
 
@@ -474,7 +478,7 @@ function inventoryMatchesWord(array $row, string $word): bool
         }
     }
 
-    foreach (['price', 'rating'] as $id) {
+    foreach (['price', 'rating', 'tags_count'] as $id) {
         if ($number !== null && $row[$id] !== null && $row[$id] == $number) {
             return true;
         }

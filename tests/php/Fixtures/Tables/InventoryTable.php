@@ -7,6 +7,7 @@ namespace Tests\Fixtures\Tables;
 use App\DataTable\Column;
 use App\DataTable\DataTable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\Enums\ProductStatus;
 use Tests\Fixtures\Models\Product;
 
@@ -25,7 +26,11 @@ final class InventoryTable extends DataTable
 
     public function query(): Builder
     {
-        return Product::query()->where('stock', '>', 0)->orWhere('cost', '>', 1000);
+        return Product::query()
+            ->withCount('tags')
+            ->addSelect(DB::raw('priority * 10 + stock as score'))
+            ->where('stock', '>', 0)
+            ->orWhere('cost', '>', 1000);
     }
 
     public function columns(): array
@@ -42,6 +47,8 @@ final class InventoryTable extends DataTable
             Column::dateTime('published_at')->sortable()->filterable()->faceted(),
             Column::text('category.name')->sortable()->searchable()->filterable(),
             Column::option('tags.name', ['sale' => 'Sale', 'eco' => 'Eco', 'new' => 'New'])->searchable()->filterable()->faceted(),
+            Column::number('tags_count')->computed()->sortable()->searchable()->filterable()->faceted(),
+            Column::number('score')->computed()->sortable()->filterable()->faceted(),
         ];
     }
 }

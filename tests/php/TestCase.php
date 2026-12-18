@@ -9,6 +9,7 @@ use Illuminate\Routing\Router;
 use Orchestra\Testbench\TestCase as Orchestra;
 use Tests\Fixtures\Tables\CatalogTable;
 use Tests\Fixtures\Tables\CategoriesTable;
+use Tests\Fixtures\Tables\ComputedTable;
 use Tests\Fixtures\Tables\DatesTable;
 use Tests\Fixtures\Tables\DefaultSortedProductsTable;
 use Tests\Fixtures\Tables\FacetsTable;
@@ -59,6 +60,10 @@ abstract class TestCase extends Orchestra
         $router->get('/facets-tokyo', fn () => FacetsTable::make(zone: 'Asia/Tokyo'));
         $router->get('/named-facets', fn () => FacetsTable::make(tableName: 'fac'));
         $router->get('/to-many', fn () => ToManyTable::make());
+        $router->get('/computed', fn () => ComputedTable::make());
+        $router->get('/named-computed', fn () => ComputedTable::make(tableName: 'cmp'));
+        $router->get('/computed-default-sort', fn () => ComputedTable::make(sort: '-reviews_count'));
+        $router->get('/computed-cheap', fn () => ComputedTable::make(cheapOnly: true));
     }
 
     /**

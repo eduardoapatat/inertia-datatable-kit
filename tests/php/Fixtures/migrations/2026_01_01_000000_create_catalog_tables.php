@@ -68,6 +68,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('product_id');
             $table->string('author')->nullable();
+            $table->decimal('rating', 3, 1)->nullable();
+            $table->date('created_on')->nullable();
         });
 
         Schema::create('images', function (Blueprint $table) {

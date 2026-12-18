@@ -58,6 +58,7 @@ dataset('parameters', [
     'datetime bounds' => [fn (string $value): array => ['filter' => ['published_at' => ['gte' => $value, 'lte' => $value]]], true],
     'relation filter' => [fn (string $value): array => ['filter' => ['category.name' => $value]], true],
     'to-many filter' => [fn (string $value): array => ['filter' => ['tags.name' => [$value, 'empty' => $value]]], true],
+    'computed filter' => [fn (string $value): array => ['filter' => ['score' => ['gte' => $value, 'empty' => $value]]], true],
     'relation sort' => [fn (string $value): array => ['sort' => "category.{$value}"], true],
     'filter key' => [fn (string $value): array => ['filter' => [$value => 'a']], false],
     'operator key' => [fn (string $value): array => ['filter' => ['price' => [$value => '1']]], false],
@@ -73,10 +74,10 @@ function hostileGet(TestCase $test, array $query): array
     $json = $test->getJson('/inventory?'.http_build_query($query))->assertOk()->json();
 
     expect(array_keys($json))->toBe(['data', 'links', 'meta']);
-    expect(array_keys($json['meta']['facets']))->toBe(['price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at', 'tags.name']);
+    expect(array_keys($json['meta']['facets']))->toBe(['price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at', 'tags.name', 'tags_count', 'score']);
 
     foreach ($json['data'] as $row) {
-        expect(array_keys($row))->toBe(['id', 'name', 'sku', 'price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at', 'category.name', 'tags.name']);
+        expect(array_keys($row))->toBe(['id', 'name', 'sku', 'price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at', 'category.name', 'tags.name', 'tags_count', 'score']);
     }
 
     return $json;

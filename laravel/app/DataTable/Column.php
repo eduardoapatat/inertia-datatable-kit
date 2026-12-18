@@ -24,6 +24,8 @@ final class Column
 
     private bool $faceted = false;
 
+    private bool $computed = false;
+
     /** @var list<ColumnOption> */
     private array $options = [];
 
@@ -235,6 +237,27 @@ final class Column
     public function isFaceted(): bool
     {
         return $this->faceted;
+    }
+
+    /**
+     * The value is an alias the table's query() selects (withCount(), withSum(), an addSelect()
+     * subquery or expression), not a column of the table: it can still be sorted, filtered,
+     * searched and faceted.
+     */
+    public function computed(bool $computed = true): self
+    {
+        if ($computed && $this->relation !== null) {
+            throw new LogicException(sprintf('Column "%s": a computed column is an alias of query(), not a relation path.', $this->id));
+        }
+
+        $this->computed = $computed;
+
+        return $this;
+    }
+
+    public function isComputed(): bool
+    {
+        return $this->computed;
     }
 
     /**

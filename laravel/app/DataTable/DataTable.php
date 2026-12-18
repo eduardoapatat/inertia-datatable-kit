@@ -124,7 +124,13 @@ abstract class DataTable implements Arrayable, Responsable
         $search = $searchable === [] ? '' : $this->searchFrom($request);
         $filters = $this->filtersFrom($request, $columns);
 
+        $order = $sort !== [] ? $sort : SortItem::parseList($this->defaultSort());
         $query = $this->query();
+
+        if ($this->touchesComputed($columns, $filters, $search === '' ? [] : $searchable, $order)) {
+            $query = $this->wrap($query);
+        }
+
         $model = $query->getModel();
         $relations = [];
         $this->toMany = [];
@@ -148,7 +154,7 @@ abstract class DataTable implements Arrayable, Responsable
         $query->with(array_values($relations));
         $this->applyFilters($query, $filters);
         $this->applySearch($query, $searchable, $search);
-        $this->applySort($query, $sort !== [] ? $sort : SortItem::parseList($this->defaultSort()));
+        $this->applySort($query, $order);
 
         $facets = [];
 
@@ -239,8 +245,14 @@ abstract class DataTable implements Arrayable, Responsable
      */
     private function facet(Column $column, array $filters, array $searchable, string $search): array
     {
+        $filters = array_values(array_filter($filters, fn (FilterItem $filter): bool => $filter->column->id !== $column->id));
         $query = $this->query();
-        $this->applyFilters($query, array_values(array_filter($filters, fn (FilterItem $filter): bool => $filter->column->id !== $column->id)));
+
+        if ($column->isComputed() || $this->touchesComputed([$column, ...$searchable, ...array_map(fn (FilterItem $filter): Column => $filter->column, $filters)], $filters, $search === '' ? [] : $searchable, [])) {
+            $query = $this->wrap($query);
+        }
+
+        $this->applyFilters($query, $filters);
         $this->applySearch($query, $searchable, $search);
 
         $counts = [];
@@ -337,6 +349,49 @@ abstract class DataTable implements Arrayable, Responsable
         }
 
         return $this->instantFrom($value)?->setTimezone(new DateTimeZone($this->timezone()))->format('Y-m-d');
+    }
+
+    /**
+     * Whether the request filters, searches or sorts a computed column.
+     *
+     * @param  list<Column>  $columns
+     * @param  list<FilterItem>  $filters
+     * @param  list<Column>  $searched
+     * @param  list<SortItem>  $sort
+     */
+    private function touchesComputed(array $columns, array $filters, array $searched, array $sort): bool
+    {
+        $computed = [];
+
+        foreach ($columns as $column) {
+            if ($column->isComputed()) {
+                $computed[$column->id] = true;
+            }
+        }
+
+        foreach ([...array_map(fn (FilterItem $filter): string => $filter->column->id, $filters), ...array_map(fn (Column $column): string => $column->id, $searched), ...array_map(fn (SortItem $item): string => $item->id, $sort)] as $id) {
+            if (isset($computed[$id])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * SQL cannot use a select alias in WHERE (nor in an ORDER BY expression on Postgres): over
+     * the query as a derived table, a computed value is a column like any other. Named as the
+     * table, so qualified columns and the correlations of relation subqueries still resolve; the
+     * scopes of the query already ran inside it.
+     *
+     * @param  Builder<covariant Model>  $query
+     * @return Builder<Model>
+     */
+    private function wrap(Builder $query): Builder
+    {
+        $model = $query->getModel();
+
+        return $model->newQueryWithoutScopes()->fromSub($query, $model->getTable());
     }
 
     /**
@@ -648,15 +703,26 @@ abstract class DataTable implements Arrayable, Responsable
     /**
      * Postgres types a parameter by its column, so 1.5 or a number over its range fails on an
      * integer column instead of matching nothing. There the number goes as numeric, which
-     * compares with any column type; SQLite and MySQL convert on their own.
+     * compares with any column type; MySQL converts on its own.
      *
      * @param  Builder<covariant Model>  $query
      * @param  '='|'>='|'<='  $operator
      */
     private function whereNumber(Builder $query, string $column, string $operator, NumberValue $number): void
     {
-        if ($query->getModel()->getConnection()->getDriverName() === 'pgsql') {
+        $driver = $query->getModel()->getConnection()->getDriverName();
+
+        if ($driver === 'pgsql') {
             $query->where($column, $operator, new Expression('?::numeric'));
+            $query->getQuery()->addBinding($number->text, 'where');
+
+            return;
+        }
+
+        // PDO sends a decimal to SQLite as text, and a computed value (a column of the wrapped
+        // query) has no numeric affinity to convert it: there 31 <= '4.5' would hold.
+        if ($driver === 'sqlite') {
+            $query->where($column, $operator, new Expression('cast(? as numeric)'));
             $query->getQuery()->addBinding($number->text, 'where');
 
             return;
@@ -905,6 +971,10 @@ abstract class DataTable implements Arrayable, Responsable
                 $row[$column->id] = $this->listOf($column, is_iterable($related) ? $related : []);
 
                 continue;
+            }
+
+            if ($column->isComputed() && ! array_key_exists($column->attribute, $model->getAttributes())) {
+                throw new LogicException(sprintf('Column "%s": computed, but query() does not select it; add it with withCount(), withSum() or addSelect().', $column->id));
             }
 
             $source = $column->relation === null ? $model : $model->getRelationValue($column->relation);
