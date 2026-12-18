@@ -4,6 +4,8 @@ Server-side DataTable for Laravel + Inertia, distributed as files to copy into a
 
 The original package (`eduardoapatat/laravel-inertia-datatable`) is the reference for behaviour, fixes and regression tests, but every feature is redesigned here stage by stage, not copied.
 
+Guide for users of the kit: `docs/backend.md`; decisions, limits and time zones: `docs/considerations.md`.
+
 ## Layout
 
 - `laravel/`: copied as-is onto the app root (`cp -r laravel/. my-app/`). Mirrors the destination paths: `app/DataTable/` (namespace `App\DataTable`), `config/`, `lang/`.
