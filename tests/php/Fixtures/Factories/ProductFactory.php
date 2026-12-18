@@ -26,6 +26,8 @@ class ProductFactory extends Factory
             'status' => null,
             'priority' => null,
             'shelf' => null,
+            'released_on' => null,
+            'published_at' => null,
             'cost' => 60,
         ];
     }

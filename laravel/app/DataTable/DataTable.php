@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\DataTable;
 
 use BackedEnum;
+use DateTimeImmutable;
+use DateTimeInterface;
+use DateTimeZone;
+use Exception;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Database\Eloquent\Builder;
@@ -133,6 +137,17 @@ abstract class DataTable implements Arrayable, Responsable
     }
 
     /**
+     * The time zone of the days in a datetime filter: "2026-12-17" runs from midnight to midnight
+     * there. Return the user's when users are in other zones than the app.
+     */
+    public function timezone(): string
+    {
+        $zone = config('app.timezone', 'UTC');
+
+        return is_string($zone) ? $zone : 'UTC';
+    }
+
+    /**
      * How many columns a request may sort by at once.
      */
     public function maxSorts(): int
@@ -238,6 +253,7 @@ abstract class DataTable implements Arrayable, Responsable
                 ColumnType::Boolean => $this->booleanFrom($raw),
                 ColumnType::Text => $this->textFrom($raw, 'datatable.max_filter_length'),
                 ColumnType::Option => $this->optionsFrom($column, $raw),
+                ColumnType::Date, ColumnType::DateTime => DateRange::parse($raw),
             };
 
             if ($value !== null || $empty !== null) {
@@ -310,7 +326,7 @@ abstract class DataTable implements Arrayable, Responsable
                     $isText = $filter->column->type === ColumnType::Text;
 
                     if ($filter->value !== null) {
-                        $where->where(fn (Builder $value) => $this->whereValue($value, $column, $filter->value));
+                        $where->where(fn (Builder $value) => $this->whereValue($value, $column, $filter->column->type, $filter->value));
                     }
 
                     if ($filter->empty === true) {
@@ -326,10 +342,27 @@ abstract class DataTable implements Arrayable, Responsable
 
     /**
      * @param  Builder<covariant Model>  $query
-     * @param  string|NumberRange|bool|non-empty-list<int|string>  $value
+     * @param  string|NumberRange|DateRange|bool|non-empty-list<int|string>  $value
      */
-    private function whereValue(Builder $query, string $column, string|NumberRange|bool|array $value): void
+    private function whereValue(Builder $query, string $column, ColumnType $type, string|NumberRange|DateRange|bool|array $value): void
     {
+        if ($value instanceof DateRange) {
+            // The day after the last one, exclusive: the last day counts whole, up to 23:59:59.
+            [$from, $until] = $type === ColumnType::DateTime
+                ? $value->instants(new DateTimeZone($this->timezone()), $this->storageTimezone())
+                : $value->days();
+
+            if ($from !== null) {
+                $query->where($column, '>=', $from);
+            }
+
+            if ($until !== null) {
+                $query->where($column, '<', $until);
+            }
+
+            return;
+        }
+
         if (is_array($value)) {
             $query->whereIn($column, $value);
 
@@ -582,7 +615,48 @@ abstract class DataTable implements Arrayable, Responsable
             ColumnType::Text => $value,
             // The value as declared in the options; one they do not know goes as it is.
             ColumnType::Option => $column->optionFor($value)->value ?? ($value instanceof BackedEnum ? $value->value : $value),
+            ColumnType::Date => $this->dayFrom($value),
+            ColumnType::DateTime => $this->instantFrom($value),
         };
+    }
+
+    /**
+     * The day as it is, never through a time zone: the "date" cast gives midnight in the app's
+     * zone, which in UTC is still the day before in America.
+     */
+    private function dayFrom(mixed $value): ?string
+    {
+        if ($value instanceof DateTimeInterface) {
+            return $value->format('Y-m-d');
+        }
+
+        return is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}/', $value) === 1 ? substr($value, 0, 10) : null;
+    }
+
+    /**
+     * In UTC, as ISO 8601: any JavaScript engine reads it and shows it in the user's zone.
+     */
+    private function instantFrom(mixed $value): ?string
+    {
+        try {
+            $instant = $value instanceof DateTimeInterface
+                ? DateTimeImmutable::createFromInterface($value)
+                : (is_string($value) ? new DateTimeImmutable($value, $this->storageTimezone()) : null);
+        } catch (Exception) {
+            return null;
+        }
+
+        return $instant?->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+    }
+
+    /**
+     * The zone Laravel writes dates in, and so the one a value without an offset is in.
+     */
+    private function storageTimezone(): DateTimeZone
+    {
+        $zone = config('app.timezone', 'UTC');
+
+        return new DateTimeZone(is_string($zone) ? $zone : 'UTC');
     }
 
     private function numberFrom(mixed $value): int|float|null

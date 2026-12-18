@@ -21,6 +21,8 @@ return new class extends Migration
             $table->string('status')->nullable();
             $table->unsignedTinyInteger('priority')->nullable();
             $table->string('shelf')->nullable();
+            $table->date('released_on')->nullable();
+            $table->dateTime('published_at')->nullable();
             // Internal value that no table declares: it must never reach the response.
             $table->unsignedInteger('cost');
             $table->timestamps();

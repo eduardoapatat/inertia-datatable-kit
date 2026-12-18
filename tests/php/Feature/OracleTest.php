@@ -15,9 +15,10 @@ use Tests\Fixtures\Models\Product;
 const INVENTORY_COLUMNS = [
     'name' => 'text', 'sku' => 'text', 'price' => 'number', 'rating' => 'number',
     'featured' => 'boolean', 'status' => 'option', 'priority' => 'option',
+    'released_on' => 'date', 'published_at' => 'datetime',
 ];
 
-const INVENTORY_SORTABLE = ['name', 'price', 'rating', 'featured', 'status', 'priority'];
+const INVENTORY_SORTABLE = ['name', 'price', 'rating', 'featured', 'status', 'priority', 'released_on', 'published_at'];
 
 const INVENTORY_OPTIONS = [
     'status' => ['draft' => 'Draft', 'active' => 'Active', 'archived' => 'Archived'],
@@ -63,6 +64,8 @@ function inventoryRows(Randomizer $random, int $count): array
             'stock' => $random->getInt(0, 2),
             'cost' => inventoryPick($random, [60, 2000]),
             'shelf' => inventoryPick($random, [null, '10', '20']),
+            'released_on' => inventoryPick($random, [null, '2026-01-31', '2026-02-01', '2026-02-28', '2026-12-17', '2027-01-01']),
+            'published_at' => inventoryPick($random, [null, '2026-12-16 23:59:59', '2026-12-17 00:00:00', '2026-12-17 12:30:00', '2026-12-17 23:59:59', '2026-12-18 00:00:00', '2027-01-01 08:00:00']),
         ];
 
         $rows[] = ['id' => Product::query()->create($attributes)->getKey()] + $attributes;
@@ -149,7 +152,27 @@ function inventoryFilterValue(Randomizer $random, string $id): mixed
         'priority' => ['1', '2', '3', '4', '1.0', '01', ' 2 ', ''],
     ];
 
+    $days = [
+        '2026-12-17', '2026-12-16', '2026-12-18', '2026-02-01', '2026-01-31', '2027-01-01', '2024-02-29', ' 2026-12-17 ',
+        '2026-02-29', '2026-02-30', '2026-13-01', '17-12-2026', '2026-12-17T10:00', '', 'today',
+    ];
+
     switch (INVENTORY_COLUMNS[$id] ?? 'text') {
+        case 'date':
+        case 'datetime':
+            if (inventoryChance($random, 40)) {
+                return inventoryPick($random, $days);
+            }
+
+            $range = [];
+
+            foreach (['gte', 'lte', 'gt', 'empty'] as $key) {
+                if (inventoryChance($random, 50)) {
+                    $range[$key] = $key === 'empty' ? $empty() : inventoryPick($random, $days);
+                }
+            }
+
+            return $range === [] ? ['gte' => '2026-12-17'] : $range;
         case 'number':
             if (inventoryChance($random, 40)) {
                 return inventoryPick($random, $numbers);
@@ -254,6 +277,37 @@ function inventoryRange(mixed $raw): ?array
     return $min !== null && $max !== null && $min > $max ? [$max, $min] : [$min, $max];
 }
 
+function inventoryDay(mixed $value): ?string
+{
+    $text = is_string($value) ? trim($value) : '';
+
+    return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $text, $parts) === 1 && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]) ? $text : null;
+}
+
+/**
+ * @return array{?string, ?string}|null
+ */
+function inventoryDays(mixed $raw): ?array
+{
+    if (is_string($raw)) {
+        $day = inventoryDay($raw);
+
+        return $day === null ? null : [$day, $day];
+    }
+
+    if (! is_array($raw)) {
+        return null;
+    }
+
+    [$from, $to] = [inventoryDay($raw['gte'] ?? null), inventoryDay($raw['lte'] ?? null)];
+
+    if ($from === null && $to === null) {
+        return null;
+    }
+
+    return $from !== null && $to !== null && $from > $to ? [$to, $from] : [$from, $to];
+}
+
 /**
  * @return list<int|string>|null
  */
@@ -310,6 +364,7 @@ function inventoryState(array $query): array
             'number' => inventoryRange($raw),
             'boolean' => inventoryBoolean($raw),
             'option' => inventoryOptions($id, $raw),
+            'date', 'datetime' => inventoryDays($raw),
         };
 
         if ($value !== null || $empty !== null) {
@@ -355,6 +410,8 @@ function inventoryMatchesFilter(array $row, array $filter): bool
         'number' => $cell !== null && ($value[0] === null || $cell >= $value[0]) && ($value[1] === null || $cell <= $value[1]),
         'boolean' => $cell === $value,
         'option' => $cell !== null && in_array($cell, $value, true),
+        // The day of the value, in UTC like the app and the table.
+        'date', 'datetime' => $cell !== null && ($value[0] === null || substr($cell, 0, 10) >= $value[0]) && ($value[1] === null || substr($cell, 0, 10) <= $value[1]),
     };
 
     return match ($empty) {
@@ -451,7 +508,10 @@ function inventoryExpected(array $rows, array $state, ?int $page = null): array
         'total' => $total,
         'last_page' => $lastPage,
         'page' => $page,
-        'rows' => array_map(fn (array $row): array => array_intersect_key($row, ['id' => true] + INVENTORY_COLUMNS), $slice),
+        'rows' => array_map(fn (array $row): array => [
+            ...array_intersect_key($row, ['id' => true] + INVENTORY_COLUMNS),
+            'published_at' => $row['published_at'] === null ? null : str_replace(' ', 'T', $row['published_at']).'Z',
+        ], $slice),
     ];
 }
 
@@ -484,6 +544,7 @@ function inventoryQueryFromMeta(array $meta): array
         $param = match (true) {
             $value === null => [],
             INVENTORY_COLUMNS[$filter['id']] === 'number' => array_filter(['gte' => $number($value[0]), 'lte' => $number($value[1])], fn (?string $bound): bool => $bound !== null),
+            in_array(INVENTORY_COLUMNS[$filter['id']], ['date', 'datetime'], true) => array_filter(['gte' => $value[0], 'lte' => $value[1]], fn (?string $day): bool => $day !== null),
             INVENTORY_COLUMNS[$filter['id']] === 'boolean' => $value ? 'true' : 'false',
             INVENTORY_COLUMNS[$filter['id']] === 'option' => array_map(fn (int|string $option): string => (string) $option, $value),
             default => $value,

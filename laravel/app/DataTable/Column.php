@@ -46,6 +46,24 @@ final class Column
     }
 
     /**
+     * A day of the calendar, without a time (a DATE column): the same day anywhere in the world,
+     * so it never goes through a time zone. It reaches the frontend as "2026-12-17".
+     */
+    public static function date(string $id): self
+    {
+        return new self($id, ColumnType::Date);
+    }
+
+    /**
+     * An instant (a DATETIME or TIMESTAMP column), held in the app's time zone. It reaches the
+     * frontend in UTC ("2026-12-17T13:00:00Z"), to be shown in the user's own.
+     */
+    public static function dateTime(string $id): self
+    {
+        return new self($id, ColumnType::DateTime);
+    }
+
+    /**
      * A column that holds one of a known set of values: the cases of a backed enum, or a list
      * of value => label. Labels go through __(); an enum's default to its case name
      * ("InStock" → "In Stock"), or come from $label (fn (Status $status) => $status->label()).
@@ -142,8 +160,8 @@ final class Column
      */
     public function searchable(bool $searchable = true): self
     {
-        if ($searchable && $this->type === ColumnType::Boolean) {
-            throw new LogicException(sprintf('Column "%s": a boolean column cannot be searched; make it filterable instead.', $this->id));
+        if ($searchable && in_array($this->type, [ColumnType::Boolean, ColumnType::Date, ColumnType::DateTime], true)) {
+            throw new LogicException(sprintf('Column "%s": a %s column cannot be searched; make it filterable instead.', $this->id, $this->type->value));
         }
 
         $this->searchable = $searchable;
@@ -161,7 +179,9 @@ final class Column
      * that contain the value (?filter[name]=mesa); a number column, the rows inside an inclusive
      * range (?filter[price][gte]=10&filter[price][lte]=100, or ?filter[price]=10 for one value); a
      * boolean column, the rows with that value (?filter[featured]=true); an option column, the rows
-     * with any of the values (?filter[status][]=draft&filter[status][]=active). Every type also takes
+     * with any of the values (?filter[status][]=draft&filter[status][]=active); a date or datetime
+     * column, the rows inside a range of whole days (?filter[released_on][gte]=2026-12-01&
+     * filter[released_on][lte]=2026-12-15, or ?filter[released_on]=2026-12-17). Every type also takes
      * ?filter[id][empty]=true|false: only the rows without a value, or only those with one.
      */
     public function filterable(bool $filterable = true): self

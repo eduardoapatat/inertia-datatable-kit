@@ -10,4 +10,6 @@ enum ColumnType: string
     case Number = 'number';
     case Boolean = 'boolean';
     case Option = 'option';
+    case Date = 'date';
+    case DateTime = 'datetime';
 }

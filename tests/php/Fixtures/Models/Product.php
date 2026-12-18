@@ -20,6 +20,8 @@ use Tests\Fixtures\Factories\ProductFactory;
  * @property ProductStatus|null $status
  * @property int|null $priority
  * @property string|null $shelf
+ * @property string|null $released_on no cast on purpose: the kit must normalize it
+ * @property string|null $published_at no cast on purpose: the kit must normalize it
  * @property int $cost
  */
 class Product extends Model

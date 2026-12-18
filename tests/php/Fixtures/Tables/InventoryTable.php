@@ -38,6 +38,8 @@ final class InventoryTable extends DataTable
             Column::boolean('featured')->sortable()->filterable(),
             Column::option('status', ProductStatus::class)->sortable()->searchable()->filterable(),
             Column::option('priority', [1 => 'High', 2 => 'Medium', 3 => 'Low'])->sortable()->searchable()->filterable(),
+            Column::date('released_on')->sortable()->filterable(),
+            Column::dateTime('published_at')->sortable()->filterable(),
         ];
     }
 }
