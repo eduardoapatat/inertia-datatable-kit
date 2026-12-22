@@ -107,6 +107,7 @@ You place each filter and name its column. A filter the server does not allow re
 - Filters by column type: text, options and booleans with counts, number ranges with a slider, ranges of days from a calendar. Any filter can also keep or drop the rows without a value.
 - Facets: counts per option and the bounds of numbers and days, under the current search and the other filters.
 - Hiding columns, remembered in the browser.
+- A menu of actions per row, with the items you write: links, requests, dialogs.
 - Dates that never move a day, and datetimes shown in the table's time zone.
 
 ## Documentation

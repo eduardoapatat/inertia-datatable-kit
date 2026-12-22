@@ -50,6 +50,7 @@ To look at it: `bin/demo serve`, log in as `test@example.com` / `password` and o
 | `components/data-table/DataTableFacetedFilter.vue` | The checkbox filter of an option or boolean column, with facet counts |
 | `components/data-table/DataTableDateFilter.vue` | The range of days of a date or datetime column, from a calendar |
 | `components/data-table/DataTableRangeFilter.vue` | The min/max filter of a number column, with a slider between its facet bounds |
+| `components/data-table/DataTableRowActions.vue` | The "⋯" menu of a row, drawn by `DataTable` for its `#row-actions` slot |
 | `components/data-table/DataTableEmptyOption.vue` | The "No value" check of the range filters, with its count |
 | `components/data-table/DataTableSortMenu.vue` | The list of sorts: add, change column or direction, remove, reset |
 | `components/data-table/DataTableViewOptions.vue` | "View": shows and hides columns, with a search |
@@ -97,6 +98,18 @@ const { table } = useDataTable(() => props.products, { only: ['products'] });
 - A slot per column replaces the default cell (`#cell-<id>`: `value`, `row` as the server sent it, and the TanStack `column`) or header (`#header-<id>`). An id with a dot needs the dynamic form, ``#[`cell-category.name`]``: in `#cell-category.name` Vue would read `.name` as a modifier.
 - Every header is a `DataTableColumnHeader`: a button with the label and a menu. A sortable column gets an arrow and Asc and Desc; every column gets Hide. The column chosen last goes first in the sort, ahead of the earlier ones (`sort=name,-price`); choosing its active direction again removes it. The backend keeps the first `max_sorts` (3). `aria-sort` goes on the first sort's header only.
 - A `#header-<id>` slot can keep the menu with another label: `<DataTableColumnHeader :column="column" label="Cost" />`.
+- `#row-actions="{ row }"` adds a last column with a "⋯" menu per row, fixed to the end while the table scrolls sideways. The app writes the items: a link, a request, or something that opens a dialog. It is not a column of the table, so View and Sort do not list it. `:row-label="(row) => row.name"` names each button for screen readers ("Open actions for Desk"; without it, "Open actions for row 3").
+
+  ```vue
+  <template #row-actions="{ row }">
+      <DropdownMenuItem as-child>
+          <Link :href="`/products/${row.id}/edit`">Edit</Link>
+      </DropdownMenuItem>
+      <DropdownMenuItem variant="destructive" @select="askToDelete(row)">Delete</DropdownMenuItem>
+  </template>
+  ```
+
+  Keep one dialog outside the table and open it with the chosen row, as `demo-src/resources/js/pages/Products.vue` does: a dialog inside the menu goes away with it. That page also gives the focus back to the row's button when the dialog closes, since the item that opened it is gone. `row` holds only the declared columns and the row key. Leaving an item out does not protect anything: the route needs its own authorization. In dark mode the starter kit's `--destructive` is made for backgrounds and hard to read as text (1.97:1), so that page gives its Delete item a readable red; with shadcn's current value (`oklch(0.704 0.191 22.216)`) `variant="destructive"` is enough.
 - Query strings leave commas readable (`sort=-price,name`): a comma never splits a value, lists repeat their key.
 - The default slot goes above the table (the toolbar's place).
 - Nothing is generated per column: the app places each filter and names its column. A component checks with the table whether the server allows it (a searchable column for the search; a filterable text column for a text filter). If not, it renders nothing and warns in development (`[DataTable] …` in the console), with the reason.

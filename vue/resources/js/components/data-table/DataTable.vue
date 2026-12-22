@@ -3,6 +3,7 @@ import type { Column } from '@tanstack/vue-table';
 import DataTableCell from '@/components/data-table/DataTableCell.vue';
 import DataTableColumnHeader from '@/components/data-table/DataTableColumnHeader.vue';
 import DataTablePagination from '@/components/data-table/DataTablePagination.vue';
+import DataTableRowActions from '@/components/data-table/DataTableRowActions.vue';
 import {
     Table,
     TableBody,
@@ -17,8 +18,10 @@ import type {
 } from '@/composables/useDataTable';
 import type { DataTableRow } from '@/types/data-table';
 
-const { table } = defineProps<{
+const { table, rowLabel } = defineProps<{
     table: ReturnType<typeof useDataTable<TRow>>['table'];
+    /** What a row is called in its actions button's accessible name. */
+    rowLabel?: (row: TRow) => string;
 }>();
 
 // Columns of numbers line up on the right, as in a spreadsheet.
@@ -71,6 +74,12 @@ function ariaSort(column: Column<DataTableFeatures, TRow, unknown>) {
                                 />
                             </slot>
                         </TableHead>
+                        <TableHead
+                            v-if="$slots['row-actions']"
+                            class="sticky end-0 w-12 bg-background"
+                        >
+                            <span class="sr-only">Actions</span>
+                        </TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody
@@ -81,8 +90,9 @@ function ariaSort(column: Column<DataTableFeatures, TRow, unknown>) {
                 >
                     <template v-if="table.getRowModel().rows.length > 0">
                         <TableRow
-                            v-for="row in table.getRowModel().rows"
+                            v-for="(row, index) in table.getRowModel().rows"
                             :key="row.id"
+                            class="group/row"
                         >
                             <TableCell
                                 v-for="cell in row.getVisibleCells()"
@@ -111,11 +121,28 @@ function ariaSort(column: Column<DataTableFeatures, TRow, unknown>) {
                                     />
                                 </slot>
                             </TableCell>
+                            <!-- Opaque, in the row's hover color too: the other cells scroll under it. -->
+                            <TableCell
+                                v-if="$slots['row-actions']"
+                                class="sticky end-0 w-12 bg-background py-0 transition-colors group-hover/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))]"
+                            >
+                                <DataTableRowActions
+                                    :label="`Open actions for ${rowLabel?.(row.original) ?? `row ${index + 1}`}`"
+                                >
+                                    <slot
+                                        name="row-actions"
+                                        :row="row.original"
+                                    />
+                                </DataTableRowActions>
+                            </TableCell>
                         </TableRow>
                     </template>
                     <TableRow v-else>
                         <TableCell
-                            :colspan="table.getVisibleLeafColumns().length || 1"
+                            :colspan="
+                                table.getVisibleLeafColumns().length +
+                                    ($slots['row-actions'] ? 1 : 0) || 1
+                            "
                             class="h-24 text-center"
                         >
                             <slot name="empty">No results.</slot>

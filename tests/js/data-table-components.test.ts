@@ -20,6 +20,7 @@ import DataTableSortMenu from '@/components/data-table/DataTableSortMenu.vue';
 import DataTableTextFilter from '@/components/data-table/DataTableTextFilter.vue';
 import DataTableToolbar from '@/components/data-table/DataTableToolbar.vue';
 import DataTableViewOptions from '@/components/data-table/DataTableViewOptions.vue';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useDataTable } from '@/composables/useDataTable';
 import type { DataTableFeatures } from '@/composables/useDataTable';
 import type { DataTableResource, DataTableRow } from '@/types/data-table';
@@ -1696,6 +1697,116 @@ describe('DataTableDateFilter', () => {
             expect.stringContaining('"released_on" is not filterable'),
         ]);
         warn.mockRestore();
+    });
+});
+
+describe('DataTable row actions', () => {
+    const remove = vi.fn();
+
+    function actions(
+        products: DataTableResource = resource(),
+        props: { rowLabel?: (row: DataTableRow) => string } = {},
+    ) {
+        const Page = defineComponent({
+            setup() {
+                const { table } = useDataTable(() => products, {
+                    only: ['products'],
+                });
+
+                return () =>
+                    h('div', [
+                        h(DataTableViewOptions, { table }),
+                        h(
+                            DataTable,
+                            { table, ...props },
+                            {
+                                'row-actions': ({
+                                    row,
+                                }: {
+                                    row: DataTableRow;
+                                }) =>
+                                    h(
+                                        DropdownMenuItem,
+                                        { onSelect: () => remove(row) },
+                                        () => `Delete ${String(row.name)}`,
+                                    ),
+                            },
+                        ),
+                    ]);
+            },
+        });
+
+        return mount(Page, { attachTo: document.body });
+    }
+
+    const buttons = (wrapper: ReturnType<typeof mount>) =>
+        wrapper.findAll('tbody [data-slot=data-table-row-actions]');
+
+    beforeEach(() => remove.mockClear());
+
+    it('adds a last column with a menu per row', () => {
+        const wrapper = actions();
+
+        expect(texts(wrapper, 'thead th')).toHaveLength(8);
+        expect(texts(wrapper, 'thead th').at(-1)).toBe('Actions');
+        expect(wrapper.findAll('tbody tr')[0].findAll('td')).toHaveLength(8);
+        expect(buttons(wrapper)).toHaveLength(2);
+    });
+
+    it('gives the items the row as the server sent it', async () => {
+        const wrapper = actions();
+
+        await buttons(wrapper)[1].trigger('click', { button: 0 });
+        await nextTick();
+
+        const items = document.querySelectorAll<HTMLElement>(
+            '[data-slot=dropdown-menu-item]',
+        );
+        expect(Array.from(items, (item) => item.textContent?.trim())).toEqual([
+            'Delete Silla',
+        ]);
+
+        items[0].click();
+        expect(remove).toHaveBeenCalledExactlyOnceWith(resource().data[1]);
+    });
+
+    it('names each button by its place on the page, or as the app asks', () => {
+        const labels = (wrapper: ReturnType<typeof mount>) =>
+            buttons(wrapper).map((button) => button.attributes('aria-label'));
+
+        expect(labels(actions())).toEqual([
+            'Open actions for row 1',
+            'Open actions for row 2',
+        ]);
+        expect(
+            labels(
+                actions(resource(), { rowLabel: (row) => String(row.name) }),
+            ),
+        ).toEqual(['Open actions for Mesa de roble', 'Open actions for Silla']);
+    });
+
+    it('counts in the empty row', () => {
+        const wrapper = actions(
+            resource({ total: 0, from: null, to: null, last_page: 1 }, []),
+        );
+
+        expect(wrapper.find('tbody td').attributes('colspan')).toBe('8');
+    });
+
+    it('is not a column the view menu can hide', async () => {
+        const wrapper = actions();
+
+        await wrapper
+            .find('button[aria-label="Toggle columns"]')
+            .trigger('click');
+        await vi.waitFor(() =>
+            expect(
+                document.querySelectorAll('[data-slot=command-item]'),
+            ).toHaveLength(7),
+        );
+        expect(
+            document.querySelector('[data-slot=command-list]')?.textContent,
+        ).not.toContain('Actions');
     });
 });
 

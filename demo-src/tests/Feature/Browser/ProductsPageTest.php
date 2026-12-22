@@ -247,3 +247,64 @@ it('hides columns from the view menu and the header, and remembers them', functi
         ->assertDontSeeIn('[data-slot=table-header]', 'Price')
         ->assertNoJavaScriptErrors();
 });
+
+it('edits a product and returns to the list as it was', function () {
+    Product::factory()->create(['name' => 'Alfa', 'status' => ProductStatus::Active]);
+    Product::factory()->create(['name' => 'Beta', 'status' => ProductStatus::Draft]);
+
+    visit('/products?filter[status][]=active')
+        ->click('[aria-label="Open actions for Alfa"]')
+        ->click('[role=menuitem]:has-text("Edit")')
+        ->assertPathEndsWith('/edit')
+        ->assertValue('#name', 'Alfa')
+        ->type('#name', 'Omega')
+        ->click('Save')
+        ->assertPathIs('/products')
+        ->assertQueryStringHas('filter')
+        ->assertSeeIn('[data-slot=table-body]', 'Omega')
+        ->assertDontSeeIn('[data-slot=table-body]', 'Beta')
+        ->assertNoJavaScriptErrors();
+});
+
+it('deletes a product once confirmed, keeping the filter', function () {
+    Product::factory()->create(['name' => 'Alfa', 'status' => ProductStatus::Active]);
+    Product::factory()->create(['name' => 'Beta', 'status' => ProductStatus::Active]);
+    Product::factory()->create(['name' => 'Gamma', 'status' => ProductStatus::Draft]);
+
+    $page = visit('/products?filter[status][]=active')
+        ->click('[aria-label="Open actions for Alfa"]')
+        ->click('[role=menuitem]:has-text("Delete")')
+        ->assertSeeIn('[role=dialog]', 'Alfa')
+        ->click('[role=dialog] button:has-text("Cancel")')
+        ->assertMissing('[role=dialog]')
+        ->assertSee('Showing 1–2 of 2')
+        // Back to the button of its row, for whoever uses the keyboard.
+        ->assertScript('document.activeElement.getAttribute("aria-label")', 'Open actions for Alfa');
+
+    expect(Product::query()->count())->toBe(3);
+
+    $page->click('[aria-label="Open actions for Alfa"]')
+        ->click('[role=menuitem]:has-text("Delete")')
+        ->click('[role=dialog] button:has-text("Delete")')
+        ->assertSee('Showing 1–1 of 1')
+        ->assertMissing('[role=dialog]')
+        ->assertDontSeeIn('[data-slot=table-body]', 'Alfa')
+        ->assertQueryStringHas('filter')
+        // The page still takes clicks after a menu that opened a dialog.
+        ->click('[aria-label="Open actions for Beta"]')
+        ->assertVisible('[role=menuitem]:has-text("Delete")')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows the new last page after deleting the only row of the last one', function () {
+    Product::factory()->count(11)->sequence(fn ($sequence) => ['name' => 'Item '.($sequence->index + 1)])->create();
+
+    visit('/products?page=2')
+        ->assertSee('Showing 11–11 of 11')
+        ->click('[aria-label="Open actions for Item 11"]')
+        ->click('[role=menuitem]:has-text("Delete")')
+        ->click('[role=dialog] button:has-text("Delete")')
+        ->assertSee('Showing 1–10 of 10')
+        ->assertSee('Page 1 of 1')
+        ->assertNoJavaScriptErrors();
+});
