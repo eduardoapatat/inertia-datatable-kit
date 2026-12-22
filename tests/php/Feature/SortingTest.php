@@ -99,6 +99,27 @@ it('breaks ties with the primary key in the direction of the first sort column',
     'descending' => ['-price', [2, 1, 0]],
 ]);
 
+it('shows each row once across the pages when every row has the same date', function (string $sort, bool $descending, ?string $date): void {
+    $ids = Product::factory()->count(60)->create(['published_at' => $date])->modelKeys();
+
+    // Rewritten out of order, so the rows are not stored by id: Postgres reads them as they lie.
+    foreach (collect($ids)->shuffle(7) as $id) {
+        Product::query()->whereKey($id)->update(['stock' => $id]);
+    }
+
+    $seen = [];
+
+    foreach (range(1, 6) as $page) {
+        array_push($seen, ...array_column($this->getJson("/dates?sort={$sort}&page={$page}")->assertOk()->json('data'), 'id'));
+    }
+
+    expect($seen)->toBe($descending ? array_reverse($ids) : $ids);
+})->with([
+    'ascending' => ['published_at', false, '2026-01-15 12:00:00'],
+    'descending' => ['-published_at', true, '2026-01-15 12:00:00'],
+    'without a date' => ['-published_at', true, null],
+]);
+
 it('applies the default sort without echoing it as the requested one', function (): void {
     Product::factory()->create(['name' => 'Bandeja', 'price' => 20]);
     Product::factory()->create(['name' => 'Atril', 'price' => 50]);
