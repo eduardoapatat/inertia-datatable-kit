@@ -4,14 +4,9 @@ How the Vue side of the kit is built and checked. The backend contract it reads 
 
 ## What the app needs
 
-The kit's Vue files are copied onto an app made from the Laravel Vue starter kit: shadcn-vue on Reka UI, style `new-york`, Tailwind 4, Inertia 3. On top of what the starter kit ships, the app adds:
+The kit's Vue files are copied onto an app made from the Laravel Vue starter kit: shadcn-vue on Reka UI, style `new-york`, Tailwind 4, Inertia 3. `shadcn-vue add` (see the [readme](../README.md#install)) installs them with what the starter kit lacks: `@tanstack/vue-table`, `@internationalized/date`, and the components table, popover, command, slider and range-calendar.
 
-```bash
-pnpm add @tanstack/vue-table @internationalized/date
-pnpm dlx shadcn-vue@latest add table popover command slider range-calendar
-```
-
-When the shadcn-vue CLI asks to overwrite a component the app already has (button, dialog…), answer no: the kit uses the app's own components, whatever their style.
+What it copies is listed in `registry.json`, at the root of the repository. It is written by `UPDATE_REGISTRY=1 composer test`, and `tests/php/RegistryTest.php` fails when a file, a component or a package is missing from it.
 
 The kit's components only import from `@/components/ui/*` (plus Reka's `RangeCalendarRoot`, which the app's `RangeCalendar` does not let a header be put in), so they take the look of the app.
 
@@ -21,7 +16,7 @@ The kit's components only import from `@/components/ui/*` (plus Reka's `RangeCal
 
 | Command | What it does |
 |---|---|
-| `bin/demo setup` | `laravel new demo --vue --pest`, the packages above, Pest's browser plugin with Playwright, then `sync` and a seeded database |
+| `bin/demo setup` | `laravel new demo --vue --pest`, the kit installed with the shadcn-vue CLI from the local `registry.json` (failing if a file does not arrive as it is), Pest's browser plugin with Playwright, then `sync` and a seeded database |
 | `bin/demo sync` | Copies `laravel/`, `vue/`, `demo-src/` and `tests/js/` into `demo/`, and requires `routes/demo.php` from `routes/web.php` |
 | `bin/demo check` | `sync`, a production build, the demo's own `composer ci:check` (`vp check`, `vue-tsc`, Pint, PHPStan level 7, Pest with browser tests) and Vitest over `tests/js/` |
 | `bin/demo serve` | `sync`, a fresh seed and `composer run dev` |

@@ -13,6 +13,7 @@ Guide for users of the kit: `docs/backend.md`; decisions, limits and time zones:
 - `vue/`, `react/`: frontend files, also mirroring the destination (`resources/js/...`).
 - `tests/php/`: Pest + Testbench over `laravel/`. Fixtures in `tests/php/Fixtures` (namespace `Tests\Fixtures`). Never copied.
 - `demo/`: a Laravel Vue starter kit app with the kit copied in, never committed (`bin/demo setup` builds it). `demo-src/` holds what the demo adds (models, seeder, `ProductsTable`, pages, browser tests); `tests/js/` the Vitest tests. `bin/demo sync` copies `laravel/`, `vue/`, `demo-src/` and `tests/js/` into it.
+- `registry.json`: what `shadcn-vue add eduardoapatat/inertia-datatable-kit/data-table` copies (`data-table-php`: only `laravel/`). Never by hand: after adding, removing or renaming a kit file, `UPDATE_REGISTRY=1 composer test` (`tests/php/RegistryTest.php` checks it).
 - `composer.json` is dev-only: it exists to test the kit, the app that copies the files does not install anything from it.
 
 ## Commands

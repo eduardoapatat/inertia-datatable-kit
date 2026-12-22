@@ -9,7 +9,19 @@ A server-side data table for Laravel + Inertia, as files you copy into your app 
 
 ## Install
 
-From a clone of this repository, onto an app made from the Laravel Vue starter kit (`my-app` is its path):
+In an app made from the Laravel Vue starter kit:
+
+```bash
+pnpm dlx shadcn-vue@latest add eduardoapatat/inertia-datatable-kit/data-table
+```
+
+It copies the files, adds the npm packages and the shadcn-vue components the starter kit lacks. When it asks to overwrite a component the app already has (button, dialog…), answer no, the default: the kit uses your components, whatever their style. Nothing is installed with composer.
+
+- **One version**: add a tag or a commit, `…/data-table#<commit>`.
+- **Update**: commit your work and run the command again. It asks about each file that differs, so say yes only to the kit's. `--overwrite` does not ask, and replaces your own button and dialog too.
+- **Only the backend**, for any Laravel app: `…/inertia-datatable-kit/data-table-php`.
+
+Or by hand, from a clone of this repository (`my-app` is your app's path):
 
 ```bash
 cp -r laravel/. my-app/
@@ -18,8 +30,6 @@ cd my-app
 pnpm add @tanstack/vue-table @internationalized/date
 pnpm dlx shadcn-vue@latest add table popover command slider range-calendar
 ```
-
-When the shadcn-vue CLI asks to overwrite a component the app already has, answer no: the kit uses your components, whatever their style. Nothing is installed with composer.
 
 What lands in your app:
 

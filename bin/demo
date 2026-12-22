@@ -23,6 +23,26 @@ sync() {
     grep -q "demo.php" "$demo/routes/web.php" || echo "require __DIR__.'/demo.php';" >> "$demo/routes/web.php"
 }
 
+# Installs the kit as a user does, with the shadcn-vue CLI, from the working copy's registry.json.
+install_kit() {
+    local built source file
+    built="$(mktemp -d)"
+    pnpm dlx shadcn-vue@latest build "$root/registry.json" --cwd "$root" --output "$built" >/dev/null
+    # Keep the starter kit's own components (button, dialog...) when it asks to overwrite them.
+    { yes n || true; } | pnpm dlx shadcn-vue@latest add "$built/data-table.json"
+    rm -r "$built"
+
+    # The CLI may rewrite what it copies: every file must arrive as it is here.
+    for source in laravel vue; do
+        while IFS= read -r file; do
+            if ! cmp "$root/$source/$file" "$demo/$file"; then
+                echo "shadcn-vue did not install $source/$file as it is" >&2
+                exit 1
+            fi
+        done < <(cd "$root/$source" && find . -type f)
+    done
+}
+
 setup() {
     if [[ -e "$demo" ]]; then
         echo "demo/ already exists: delete it to set it up again" >&2
@@ -39,9 +59,7 @@ setup() {
     cd "$demo"
     git init --quiet  # its own root: Vite+ skips what the kit's .gitignore ignores, demo/ included
     pnpm install --silent
-    pnpm add --silent @tanstack/vue-table @internationalized/date
-    # Keep the starter kit's own components (button, dialog...) when one asks to overwrite them.
-    { yes n || true; } | pnpm dlx shadcn-vue@latest add table popover command slider range-calendar --yes
+    install_kit
     composer require --dev --quiet pestphp/pest-plugin-browser
     # 1.66 exits when its stdin closes, and Pest starts it with stdin closed.
     pnpm add --silent --save-dev playwright@1.65.2

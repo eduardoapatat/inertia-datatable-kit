@@ -1,0 +1,229 @@
+{
+    "$schema": "https://shadcn-vue.com/schema/registry.json",
+    "name": "inertia-datatable-kit",
+    "homepage": "https://github.com/eduardoapatat/inertia-datatable-kit",
+    "items": [
+        {
+            "name": "data-table",
+            "type": "registry:block",
+            "title": "Data table for Laravel, Inertia and Vue",
+            "description": "A server-side data table: the Laravel classes and the Vue components.",
+            "dependencies": [
+                "@internationalized/date@^3",
+                "@tanstack/vue-table@^9"
+            ],
+            "registryDependencies": [
+                "command",
+                "popover",
+                "range-calendar",
+                "slider",
+                "table"
+            ],
+            "files": [
+                {
+                    "path": "laravel/app/DataTable/Column.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/Column.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/ColumnOption.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/ColumnOption.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/ColumnType.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/ColumnType.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/DataTable.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/DataTable.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/DateRange.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/DateRange.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/FilterItem.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/FilterItem.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/NumberRange.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/NumberRange.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/NumberValue.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/NumberValue.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/SortItem.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/SortItem.php"
+                },
+                {
+                    "path": "laravel/config/datatable.php",
+                    "type": "registry:file",
+                    "target": "~/config/datatable.php"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTable.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTable.vue"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTableCell.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTableCell.vue"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTableColumnHeader.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTableColumnHeader.vue"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTableDateFilter.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTableDateFilter.vue"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTableEmptyOption.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTableEmptyOption.vue"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTableFacetedFilter.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTableFacetedFilter.vue"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTablePagination.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTablePagination.vue"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTableRangeFilter.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTableRangeFilter.vue"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTableRowActions.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTableRowActions.vue"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTableSearch.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTableSearch.vue"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTableSelectionBar.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTableSelectionBar.vue"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTableSortMenu.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTableSortMenu.vue"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTableTextFilter.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTableTextFilter.vue"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTableToolbar.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTableToolbar.vue"
+                },
+                {
+                    "path": "vue/resources/js/components/data-table/DataTableViewOptions.vue",
+                    "type": "registry:file",
+                    "target": "~/resources/js/components/data-table/DataTableViewOptions.vue"
+                },
+                {
+                    "path": "vue/resources/js/composables/useDataTable.ts",
+                    "type": "registry:file",
+                    "target": "~/resources/js/composables/useDataTable.ts"
+                },
+                {
+                    "path": "vue/resources/js/lib/data-table-format.ts",
+                    "type": "registry:file",
+                    "target": "~/resources/js/lib/data-table-format.ts"
+                },
+                {
+                    "path": "vue/resources/js/lib/data-table.ts",
+                    "type": "registry:file",
+                    "target": "~/resources/js/lib/data-table.ts"
+                },
+                {
+                    "path": "vue/resources/js/types/data-table.ts",
+                    "type": "registry:file",
+                    "target": "~/resources/js/types/data-table.ts"
+                }
+            ]
+        },
+        {
+            "name": "data-table-php",
+            "type": "registry:item",
+            "title": "Data table for Laravel, without components",
+            "description": "Only the Laravel classes and their config: a paginated, sortable and filterable JSON response.",
+            "files": [
+                {
+                    "path": "laravel/app/DataTable/Column.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/Column.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/ColumnOption.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/ColumnOption.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/ColumnType.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/ColumnType.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/DataTable.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/DataTable.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/DateRange.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/DateRange.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/FilterItem.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/FilterItem.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/NumberRange.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/NumberRange.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/NumberValue.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/NumberValue.php"
+                },
+                {
+                    "path": "laravel/app/DataTable/SortItem.php",
+                    "type": "registry:file",
+                    "target": "~/app/DataTable/SortItem.php"
+                },
+                {
+                    "path": "laravel/config/datatable.php",
+                    "type": "registry:file",
+                    "target": "~/config/datatable.php"
+                }
+            ]
+        }
+    ]
+}
