@@ -39,9 +39,9 @@ setup() {
     cd "$demo"
     git init --quiet  # its own root: Vite+ skips what the kit's .gitignore ignores, demo/ included
     pnpm install --silent
-    pnpm add --silent @tanstack/vue-table
+    pnpm add --silent @tanstack/vue-table @internationalized/date
     # Keep the starter kit's own components (button, dialog...) when one asks to overwrite them.
-    { yes n || true; } | pnpm dlx shadcn-vue@latest add table popover command slider --yes
+    { yes n || true; } | pnpm dlx shadcn-vue@latest add table popover command slider range-calendar --yes
     composer require --dev --quiet pestphp/pest-plugin-browser
     # 1.66 exits when its stdin closes, and Pest starts it with stdin closed.
     pnpm add --silent --save-dev playwright@1.65.2

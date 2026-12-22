@@ -12,6 +12,7 @@ import {
 import { defineComponent, h, nextTick } from 'vue';
 import DataTable from '@/components/data-table/DataTable.vue';
 import DataTableColumnHeader from '@/components/data-table/DataTableColumnHeader.vue';
+import DataTableDateFilter from '@/components/data-table/DataTableDateFilter.vue';
 import DataTableFacetedFilter from '@/components/data-table/DataTableFacetedFilter.vue';
 import DataTableRangeFilter from '@/components/data-table/DataTableRangeFilter.vue';
 import DataTableSearch from '@/components/data-table/DataTableSearch.vue';
@@ -1286,6 +1287,185 @@ describe('DataTableRangeFilter', () => {
             expect.stringContaining('"released_on" is not a number column'),
             expect.stringContaining('"nope" is not a column of this table'),
             expect.stringContaining('"price" is not filterable'),
+        ]);
+        warn.mockRestore();
+    });
+});
+
+describe('DataTableDateFilter', () => {
+    // released_on filterable and faceted; price filterable.
+    function products(meta: Partial<DataTableResource['meta']> = {}) {
+        const filterable = resource({
+            facets: { released_on: { min: '2026-01-04', max: '2026-12-20' } },
+            ...meta,
+        });
+
+        filterable.meta.columns = filterable.meta.columns.map((column) =>
+            ['price', 'released_on'].includes(column.id)
+                ? { ...column, filterable: true }
+                : column,
+        );
+
+        return filterable;
+    }
+
+    function filter(products: DataTableResource, column: string) {
+        const Page = defineComponent({
+            setup() {
+                const { table } = useDataTable(() => products, {
+                    only: ['products'],
+                });
+
+                return () => h(DataTableDateFilter, { table, column });
+            },
+        });
+
+        return mount(Page, { attachTo: document.body });
+    }
+
+    const trigger = (wrapper: ReturnType<typeof mount>) =>
+        wrapper.find('[data-slot=data-table-date-filter]');
+
+    async function open(wrapper: ReturnType<typeof mount>) {
+        await trigger(wrapper).trigger('click');
+        await vi.waitFor(() =>
+            expect(
+                document.querySelector('[data-slot=range-calendar]'),
+            ).not.toBeNull(),
+        );
+    }
+
+    const cell = (value: string) =>
+        document.querySelector<HTMLElement>(
+            `[data-value="${value}"]:not([data-outside-view])`,
+        );
+
+    const picker = (label: string) =>
+        document.querySelector<HTMLSelectElement>(
+            `select[aria-label="${label}"]`,
+        )!;
+
+    // The month the calendar shows, from its month and year pickers.
+    const shown = () =>
+        `${picker('Choose the month').value}/${picker('Choose the year').value}`;
+
+    const urls = () => inertia.get.mock.calls.map(([url]) => url);
+
+    // Reka moves the calendar's range in watchers, after the click.
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    it('shows the label, and the days once it filters', () => {
+        expect(trigger(filter(products(), 'released_on')).text()).toBe(
+            'Released',
+        );
+        expect(
+            trigger(
+                filter(
+                    products({
+                        filters: [
+                            {
+                                id: 'released_on',
+                                value: ['2026-12-01', '2026-12-17'],
+                            },
+                        ],
+                    }),
+                    'released_on',
+                ),
+            ).text(),
+        ).toContain('Dec 1, 2026 – Dec 17, 2026');
+    });
+
+    it('opens on the month of the latest day, and filters once both ends are chosen', async () => {
+        const wrapper = filter(products(), 'released_on');
+
+        await open(wrapper);
+        expect(shown()).toBe('12/2026');
+
+        cell('2026-12-03')!.click();
+        await settle();
+        expect(urls()).toEqual([]);
+
+        // Reka closes a range on the day the pointer is over, as a user's mouse would be.
+        cell('2026-12-09')!.dispatchEvent(new MouseEvent('mouseenter'));
+        await settle();
+        cell('2026-12-09')!.click();
+        await vi.waitFor(() =>
+            expect(urls()).toEqual([
+                '/products?filter[released_on][gte]=2026-12-03&filter[released_on][lte]=2026-12-09',
+            ]),
+        );
+    });
+
+    it('opens on the month a filter starts', async () => {
+        await open(
+            filter(
+                products({
+                    filters: [
+                        {
+                            id: 'released_on',
+                            value: ['2026-03-02', '2026-03-05'],
+                        },
+                    ],
+                }),
+                'released_on',
+            ),
+        );
+
+        expect(shown()).toBe('3/2026');
+        expect(cell('2026-03-02')?.hasAttribute('data-selected')).toBe(true);
+    });
+
+    it('clears its filter from its button', async () => {
+        const wrapper = filter(
+            products({
+                filters: [
+                    { id: 'released_on', value: ['2026-12-01', '2026-12-17'] },
+                ],
+            }),
+            'released_on',
+        );
+
+        await wrapper
+            .find('[aria-label="Clear Released filter"]')
+            .trigger('click');
+        await settle();
+
+        expect(urls()).toEqual(['/products']);
+    });
+
+    it('jumps to another month and year from its pickers, without filtering', async () => {
+        await open(filter(products(), 'released_on'));
+
+        expect(
+            Array.from(picker('Choose the year').options).map(
+                (option) => option.value,
+            ),
+        ).toEqual(['2026']);
+
+        picker('Choose the month').value = '2';
+        picker('Choose the month').dispatchEvent(new Event('change'));
+        await settle();
+
+        expect(shown()).toBe('2/2026');
+        expect(cell('2026-02-14')).not.toBeNull();
+        expect(urls()).toEqual([]);
+    });
+
+    it('renders nothing and warns for a column it cannot filter', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        for (const column of ['price', 'nope']) {
+            expect(filter(products(), column).find('button').exists()).toBe(
+                false,
+            );
+        }
+
+        filter(resource(), 'released_on');
+
+        expect(warn.mock.calls.map(([message]) => message)).toEqual([
+            expect.stringContaining('"price" is not a date or datetime column'),
+            expect.stringContaining('"nope" is not a column of this table'),
+            expect.stringContaining('"released_on" is not filterable'),
         ]);
         warn.mockRestore();
     });

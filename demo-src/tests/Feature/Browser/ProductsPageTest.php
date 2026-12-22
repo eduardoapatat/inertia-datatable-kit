@@ -181,3 +181,24 @@ it('filters by a number range', function () {
         ->assertQueryStringMissing('filter')
         ->assertNoJavaScriptErrors();
 });
+
+it('filters by a range of days from the calendar', function () {
+    Product::factory()->create(['name' => 'Alfa', 'released_on' => '2026-12-02']);
+    Product::factory()->create(['name' => 'Beta', 'released_on' => '2026-12-10']);
+    Product::factory()->create(['name' => 'Gamma', 'released_on' => '2026-12-20']);
+
+    visit('/products')
+        ->click('[data-slot=data-table-date-filter]:has-text("Released")')
+        ->assertValue('select[aria-label="Choose the month"]', '12')
+        ->assertValue('select[aria-label="Choose the year"]', '2026')
+        ->click('[data-value="2026-12-05"]:not([data-outside-view])')
+        ->click('[data-value="2026-12-15"]:not([data-outside-view])')
+        ->assertSee('Showing 1–1 of 1')
+        ->assertSee('Beta')
+        ->assertDontSee('Gamma')
+        ->assertSeeIn('[data-slot=data-table-date-filter]:has-text("Released")', 'Dec 5, 2026 – Dec 15, 2026')
+        ->click('[aria-label="Reset filters"]')
+        ->assertSee('Showing 1–3 of 3')
+        ->assertQueryStringMissing('filter')
+        ->assertNoJavaScriptErrors();
+});

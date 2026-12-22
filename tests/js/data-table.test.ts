@@ -1,9 +1,13 @@
+import { CalendarDate } from '@internationalized/date';
 import { describe, expect, it } from 'vite-plus/test';
 import {
     queryFromState,
     rangeFromInputs,
     rangeLabel,
     addSort,
+    calendarRange,
+    dayRangeLabel,
+    daysFromCalendar,
     facetChoices,
     filterFromChoices,
     queryString,
@@ -487,5 +491,77 @@ describe('the number range filter', () => {
         expect(rangeLabel([1250.5, null], 'en-US')).toBe('≥ 1,250.5');
         expect(rangeLabel([null, 0], 'en-US')).toBe('≤ 0');
         expect(rangeLabel([null, null], 'en-US')).toBe('');
+    });
+});
+
+describe('the date range filter', () => {
+    const day = (text: string) => {
+        const [year, month, date] = text.split('-').map(Number);
+
+        return new CalendarDate(year, month, date);
+    };
+
+    it('opens the calendar on the days a filter holds', () => {
+        expect(calendarRange(['2026-12-01', '2026-12-17'])).toEqual({
+            start: day('2026-12-01'),
+            end: day('2026-12-17'),
+        });
+        expect(calendarRange(['2026-12-01', null])).toEqual({
+            start: day('2026-12-01'),
+            end: undefined,
+        });
+        expect(calendarRange(null)).toEqual({
+            start: undefined,
+            end: undefined,
+        });
+        expect(calendarRange(['2026-02-30', 'nope'])).toEqual({
+            start: undefined,
+            end: undefined,
+        });
+    });
+
+    it('filters only once both ends are chosen', () => {
+        expect(
+            daysFromCalendar({
+                start: day('2026-12-01'),
+                end: day('2026-12-17'),
+            }),
+        ).toEqual(['2026-12-01', '2026-12-17']);
+        expect(
+            daysFromCalendar({
+                start: day('2026-03-05'),
+                end: day('2026-03-05'),
+            }),
+        ).toEqual(['2026-03-05', '2026-03-05']);
+        expect(
+            daysFromCalendar({ start: day('2026-12-01'), end: undefined }),
+        ).toBe('incomplete');
+        expect(
+            daysFromCalendar({ start: undefined, end: undefined }),
+        ).toBeNull();
+        expect(daysFromCalendar(undefined)).toBeNull();
+    });
+
+    it('reads back the days it writes', () => {
+        for (const range of [
+            ['2026-12-01', '2026-12-17'],
+            ['0999-01-09', '2026-12-31'],
+            ['2028-02-29', '2028-02-29'],
+        ] as [string, string][]) {
+            expect(daysFromCalendar(calendarRange(range))).toEqual(range);
+        }
+    });
+
+    it('labels the days without moving them, whatever the time zone', () => {
+        expect(dayRangeLabel(['2026-12-01', '2026-12-17'], 'en-US')).toBe(
+            'Dec 1, 2026 – Dec 17, 2026',
+        );
+        expect(dayRangeLabel(['2026-12-01', null], 'en-US')).toBe(
+            '≥ Dec 1, 2026',
+        );
+        expect(dayRangeLabel([null, '2026-12-17'], 'en-US')).toBe(
+            '≤ Dec 17, 2026',
+        );
+        expect(dayRangeLabel([null, null], 'en-US')).toBe('');
     });
 });

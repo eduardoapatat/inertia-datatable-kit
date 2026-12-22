@@ -7,13 +7,13 @@ How the Vue side of the kit is built and checked. The backend contract it reads 
 The kit's Vue files are copied onto an app made from the Laravel Vue starter kit: shadcn-vue on Reka UI, style `new-york`, Tailwind 4, Inertia 3. On top of what the starter kit ships, the app adds:
 
 ```bash
-pnpm add @tanstack/vue-table
-pnpm dlx shadcn-vue@latest add table popover command slider
+pnpm add @tanstack/vue-table @internationalized/date
+pnpm dlx shadcn-vue@latest add table popover command slider range-calendar
 ```
 
 When the shadcn-vue CLI asks to overwrite a component the app already has (button, dialog…), answer no: the kit uses the app's own components, whatever their style.
 
-The kit's components only import from `@/components/ui/*`, so they take the look of the app.
+The kit's components only import from `@/components/ui/*` (plus Reka's `RangeCalendarRoot`, which the app's `RangeCalendar` does not let a header be put in), so they take the look of the app.
 
 ## The demo
 
@@ -48,6 +48,7 @@ To look at it: `bin/demo serve`, log in as `test@example.com` / `password` and o
 | `components/data-table/DataTableSearch.vue` | The global search (`search`) |
 | `components/data-table/DataTableTextFilter.vue` | The text filter of one column (`filter[col]`) |
 | `components/data-table/DataTableFacetedFilter.vue` | The checkbox filter of an option or boolean column, with facet counts |
+| `components/data-table/DataTableDateFilter.vue` | The range of days of a date or datetime column, from a calendar |
 | `components/data-table/DataTableRangeFilter.vue` | The min/max filter of a number column, with a slider between its facet bounds |
 | `components/data-table/DataTableSortMenu.vue` | The list of sorts: add, change column or direction, remove, reset |
 
@@ -80,6 +81,7 @@ const { table } = useDataTable(() => props.products, { only: ['products'] });
             <DataTableTextFilter :table="table" column="sku" placeholder="Filter SKU…" />
             <DataTableFacetedFilter :table="table" column="status" />
             <DataTableRangeFilter :table="table" column="price" />
+            <DataTableDateFilter :table="table" column="released_on" />
             <template #actions>
                 <DataTableSortMenu :table="table" />
             </template>
@@ -98,6 +100,7 @@ const { table } = useDataTable(() => props.products, { only: ['products'] });
 - `DataTableFacetedFilter` (props `column` and an optional `title`) lists an option column's options in declared order, or Yes and No for a boolean, with each count from `meta.facets` when the column is `->faceted()`. "No value" (`[empty]=true`) shows when its facet counts rows, or while it is selected. Each check visits at once; options are sent in declared order.
 - A boolean's checks map onto its filter: Yes `true`, No `false`, Yes + No `[empty]=false` (rows with a value), Yes + No value `true` with `[empty]=true`, all three no filter.
 - `DataTableRangeFilter` (props `column` and an optional `title`) takes a number column's Min and Max (`[gte]`/`[lte]`); a bound left empty is open, and reversed bounds swap. With `->faceted()` its facet's `{min, max}` become the inputs' hints and the ends of a slider; without it, only the inputs show. Typing waits like a text filter; the slider writes once, on release. An `[empty]` from the URL is kept; there is no control for it, since range facets do not count the rows without a value.
+- `DataTableDateFilter` (props `column` and an optional `title`) picks a range of whole days in a one-month calendar, with month and year pickers (years: the facet's when faceted, else a century back and ten ahead) (`[gte]`/`[lte]` as `YYYY-MM-DD`; one day is the same start and end). It filters once both ends are chosen, and opens on the filter's start, else the facet's latest day, else today. Days are shown in UTC so they never move; a datetime column's days are the table's `timezone()`, the zone its cells show.
 - The sort menu adds the first sortable column not in use, at the end, up to `meta.max_sorts`. It does not reorder: remove and add again. Its rows are keyed by position, so changing a row's column keeps the menu open.
 - The components read the server's meta from `table.options.meta.server`, which the composable fills: they only need `table`.
 - The UI texts are fixed English inside the components, for now.
@@ -141,5 +144,6 @@ The files follow the current starter kit (Laravel 13): Vite+ (`vp check` runs ox
 - `tests/js/` is not in the demo's `tsconfig`: `vue-tsc` does not check the tests, and the type-aware lint can read some of their types as `any`.
 - Reka's dropdown menu opens on `click` (its `Select` on `pointerdown`).
 - The look follows tablecn, which uses shadcn's `base-nova` style; the starter kit ships shadcn-vue `new-york`. The kit keeps the app's `ui/` components untouched and adjusts details in its own components (the header menu's check goes on the right, as in tablecn).
+- Reka's range calendar closes a range on the day under the pointer: in component tests, send `mouseenter` to the end day before clicking it.
 - Reka's popover renders its content a moment after the click: in component tests wait for it (`vi.waitFor`), never with a fixed delay. Mount with `enableAutoUnmount(afterEach)`: an open menu left from one test catches the next one's clicks.
 - Every page but `Welcome` gets the starter kit's `AppLayout`, which reads the signed-in user: a page without `auth` breaks it.

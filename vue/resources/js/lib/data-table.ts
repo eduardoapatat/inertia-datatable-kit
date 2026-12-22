@@ -1,3 +1,5 @@
+import { CalendarDate } from '@internationalized/date';
+import type { DateValue } from '@internationalized/date';
 import type {
     DataTableColumn,
     DataTableFacet,
@@ -408,4 +410,86 @@ export function rangeLabel(
     }
 
     return to !== null ? `≤ ${format.format(to)}` : '';
+}
+
+/** The two ends a range calendar holds; one of them is missing while a range is being chosen. */
+export interface DataTableCalendarRange {
+    start: DateValue | undefined;
+    end: DateValue | undefined;
+}
+
+// A real day written as YYYY-MM-DD, as a calendar date.
+function calendarDay(text: unknown): CalendarDate | undefined {
+    const match =
+        typeof text === 'string'
+            ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
+            : null;
+
+    if (!match) {
+        return undefined;
+    }
+
+    const [year, month, day] = match.slice(1).map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    // Date.UTC rolls 2026-02-30 over to March: such a day does not exist.
+    date.setUTCFullYear(year);
+
+    return date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+        ? new CalendarDate(year, month, day)
+        : undefined;
+}
+
+/** The days a date filter holds, as the range its calendar shows. */
+export function calendarRange(value: unknown): DataTableCalendarRange {
+    const [from, to] = Array.isArray(value) ? (value as unknown[]) : [];
+
+    return { start: calendarDay(from), end: calendarDay(to) };
+}
+
+/**
+ * The days a calendar range filters by, null for none; "incomplete" while only its start is
+ * chosen, which filters nothing yet.
+ */
+export function daysFromCalendar(
+    range: DataTableCalendarRange | undefined,
+): [string, string] | null | 'incomplete' {
+    const day = (value: DateValue) =>
+        new CalendarDate(value.year, value.month, value.day).toString();
+
+    if (!range?.start && !range?.end) {
+        return null;
+    }
+
+    return range.start && range.end
+        ? [day(range.start), day(range.end)]
+        : 'incomplete';
+}
+
+/** A range of days as its filter button shows it, in UTC so that no time zone moves a day. */
+export function dayRangeLabel(
+    range: DataTableRange<string>,
+    locale: string | undefined,
+): string {
+    const format = (text: string) => {
+        const day = calendarDay(text);
+
+        return day
+            ? new Intl.DateTimeFormat(locale, {
+                  dateStyle: 'medium',
+                  timeZone: 'UTC',
+              }).format(day.toDate('UTC'))
+            : text;
+    };
+    const [from, to] = range;
+
+    if (from !== null && to !== null) {
+        return `${format(from)} – ${format(to)}`;
+    }
+
+    if (from !== null) {
+        return `≥ ${format(from)}`;
+    }
+
+    return to !== null ? `≤ ${format(to)}` : '';
 }

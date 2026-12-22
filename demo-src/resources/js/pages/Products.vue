@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import DataTable from '@/components/data-table/DataTable.vue';
+import DataTableDateFilter from '@/components/data-table/DataTableDateFilter.vue';
 import DataTableFacetedFilter from '@/components/data-table/DataTableFacetedFilter.vue';
 import DataTableRangeFilter from '@/components/data-table/DataTableRangeFilter.vue';
 import DataTableSearch from '@/components/data-table/DataTableSearch.vue';
@@ -43,6 +44,8 @@ const currency = new Intl.NumberFormat(undefined, {
                 <DataTableFacetedFilter :table="table" column="tags.name" />
                 <DataTableRangeFilter :table="table" column="price" />
                 <DataTableRangeFilter :table="table" column="stock" />
+                <DataTableDateFilter :table="table" column="released_on" />
+                <DataTableDateFilter :table="table" column="published_at" />
                 <template #actions>
                     <DataTableSortMenu :table="table" />
                 </template>
