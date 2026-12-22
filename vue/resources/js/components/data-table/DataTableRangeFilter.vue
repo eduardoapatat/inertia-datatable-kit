@@ -10,8 +10,16 @@ import {
 } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
+import DataTableEmptyOption from '@/components/data-table/DataTableEmptyOption.vue';
 import type { useDataTable } from '@/composables/useDataTable';
-import { rangeFromInputs, rangeLabel, warnDataTable } from '@/lib/data-table';
+import {
+    emptyCount,
+    rangeFromInputs,
+    rangeLabel,
+    warnDataTable,
+    withEmptyRows,
+    withNoValue,
+} from '@/lib/data-table';
 import { defaultLocale } from '@/lib/data-table-format';
 import type {
     DataTableFilterState,
@@ -58,6 +66,18 @@ const label = computed(
 const filter = computed(
     () => target.value?.getFilterValue() as DataTableFilterState | undefined,
 );
+
+// "No value" shows when the facet counts rows without one, or while it is on.
+const emptyRows = computed(() =>
+    emptyCount(props.table.options.meta?.server?.value.facets[props.column]),
+);
+const offersEmpty = computed(
+    () => (emptyRows.value ?? 0) > 0 || filter.value?.empty === true,
+);
+
+function toggleEmpty(on: boolean) {
+    target.value?.setFilterValue(withEmptyRows(filter.value, on));
+}
 const range = computed(() =>
     Array.isArray(filter.value?.value)
         ? (filter.value.value as DataTableRange<number>)
@@ -154,12 +174,17 @@ function clear() {
                 </span>
                 <CirclePlus v-else />
                 {{ label }}
-                <template v-if="range">
+                <template v-if="range || filter?.empty === true">
                     <Separator
                         orientation="vertical"
                         class="mx-0.5 data-[orientation=vertical]:h-4"
                     />
-                    <span>{{ rangeLabel(range, defaultLocale()) }}</span>
+                    <span>{{
+                        withNoValue(
+                            range ? rangeLabel(range, defaultLocale()) : '',
+                            filter?.empty,
+                        )
+                    }}</span>
                 </template>
             </Button>
         </PopoverTrigger>
@@ -196,6 +221,12 @@ function clear() {
                 :aria-label="`${label} range`"
                 @update:model-value="slide"
                 @value-commit="write"
+            />
+            <DataTableEmptyOption
+                v-if="offersEmpty"
+                :checked="filter?.empty === true"
+                :count="emptyRows"
+                @toggle="toggleEmpty"
             />
             <Button
                 variant="outline"

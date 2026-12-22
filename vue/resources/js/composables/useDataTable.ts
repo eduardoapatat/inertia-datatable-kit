@@ -291,6 +291,13 @@ function typing(
             const value = next.find(({ id }) => id === column.id)?.value as
                 | DataTableFilterState
                 | undefined;
+            const previous = before.find(({ id }) => id === column.id)
+                ?.value as DataTableFilterState | undefined;
+
+            // Choosing to keep the rows without a value is a click, not typing.
+            if (previous?.empty !== value?.empty) {
+                return false;
+            }
 
             // A number range is typed too, one digit at a time.
             return (

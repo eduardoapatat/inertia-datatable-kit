@@ -393,6 +393,39 @@ export function rangeFromInputs(
     return from !== null && to !== null && from > to ? [to, from] : [from, to];
 }
 
+/**
+ * A range filter with its rows without a value kept or not: on, they join its range (or are all
+ * it keeps); off, the range stays alone, and no range leaves no filter.
+ */
+export function withEmptyRows(
+    filter: DataTableFilterState | undefined,
+    on: boolean,
+): DataTableFilterState | undefined {
+    const value = filter?.value ?? null;
+
+    if (on) {
+        return { value, empty: true };
+    }
+
+    return value === null ? undefined : { value };
+}
+
+/** A range filter's button text with "No value" after the range, when it keeps those rows. */
+export function withNoValue(text: string, empty: boolean | undefined): string {
+    if (empty !== true) {
+        return text;
+    }
+
+    return text === '' ? 'No value' : `${text}, No value`;
+}
+
+/** The rows without a value a range facet counts; undefined without one. */
+export function emptyCount(
+    facet: DataTableFacet | undefined,
+): number | undefined {
+    return facet && !Array.isArray(facet) ? facet.empty : undefined;
+}
+
 /** A number range as its filter button shows it: "10 – 50", "≥ 10" or "≤ 50". */
 export function rangeLabel(
     range: DataTableRange<number>,

@@ -296,6 +296,24 @@ describe('useDataTable', () => {
         expect(inertia.get).toHaveBeenLastCalledWith('/products', {}, visit);
     });
 
+    it('visits at once when only the rows without a value change, even next to a typed range', () => {
+        const { table } = useDataTable(
+            () => resource({ filters: [{ id: 'price', value: [10, 50] }] }),
+            { only: ['products'] },
+        );
+
+        table
+            .getColumn('price')
+            ?.setFilterValue({ value: [10, 50], empty: true });
+
+        expect(inertia.get).toHaveBeenCalledOnce();
+        expect(inertia.get).toHaveBeenLastCalledWith(
+            '/products?filter[price][gte]=10&filter[price][lte]=50&filter[price][empty]=true',
+            {},
+            visit,
+        );
+    });
+
     describe('remembering hidden columns', () => {
         let stored: Map<string, string>;
 

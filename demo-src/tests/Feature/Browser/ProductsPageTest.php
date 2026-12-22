@@ -182,6 +182,27 @@ it('filters by a number range', function () {
         ->assertNoJavaScriptErrors();
 });
 
+it('keeps the rows without a price, alone or next to a range', function () {
+    Product::factory()->create(['name' => 'Alfa', 'price' => 50]);
+    Product::factory()->create(['name' => 'Beta', 'price' => 150]);
+    Product::factory()->create(['name' => 'Gamma', 'price' => null]);
+
+    visit('/products')
+        ->click('[data-slot=data-table-range-filter]:has-text("Price")')
+        ->assertSeeIn('[data-slot=data-table-empty-filter]', '1')
+        ->click('[data-slot=data-table-empty-filter] [role=checkbox]')
+        ->assertSee('Showing 1–1 of 1')
+        ->assertSee('Gamma')
+        ->assertDontSee('Alfa')
+        ->assertSeeIn('[data-slot=data-table-range-filter]:has-text("Price")', 'No value')
+        ->type('[aria-label="Min"]', '100')
+        ->assertSee('Showing 1–2 of 2')
+        ->assertSee('Beta')
+        ->assertDontSee('Alfa')
+        ->assertSeeIn('[data-slot=data-table-range-filter]:has-text("Price")', '≥ 100, No value')
+        ->assertNoJavaScriptErrors();
+});
+
 it('filters by a range of days from the calendar', function () {
     Product::factory()->create(['name' => 'Alfa', 'released_on' => '2026-12-02']);
     Product::factory()->create(['name' => 'Beta', 'released_on' => '2026-12-10']);

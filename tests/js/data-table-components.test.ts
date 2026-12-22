@@ -1298,6 +1298,112 @@ describe('DataTableRangeFilter', () => {
         ]);
     });
 
+    const noValue = () =>
+        document.querySelector<HTMLElement>(
+            '[data-slot=data-table-empty-filter]',
+        );
+    const noValueCheck = () =>
+        noValue()!.querySelector<HTMLElement>('[role=checkbox]')!;
+    const counted = (empty: number) => ({
+        price: { min: 3.5, max: 2499, empty },
+    });
+
+    it('offers No value when its facet counts rows without one, or while it is on', async () => {
+        const view1 = filter(products(), 'price');
+        await open(view1);
+        expect(noValue()).toBeNull();
+        view1.unmount();
+
+        const view2 = filter(products({ facets: counted(4) }), 'price');
+        await open(view2);
+        expect(noValue()?.textContent).toContain('No value');
+        expect(
+            noValue()?.querySelector('[data-slot=data-table-empty-count]')
+                ?.textContent,
+        ).toBe('4');
+        expect(noValueCheck().getAttribute('aria-checked')).toBe('false');
+        view2.unmount();
+
+        const view3 = filter(
+            products({
+                filters: [{ id: 'price', value: null, empty: true }],
+            }),
+            'price',
+        );
+        await open(view3);
+        expect(noValueCheck().getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('keeps the rows without a value at once, alone or next to a range', async () => {
+        const view4 = filter(products({ facets: counted(4) }), 'price');
+        await open(view4);
+        noValueCheck().click();
+        await nextTick();
+
+        expect(urls()).toEqual(['/products?filter[price][empty]=true']);
+        view4.unmount();
+        inertia.get.mockClear();
+
+        const view5 = filter(
+            products({
+                facets: counted(4),
+                filters: [{ id: 'price', value: [10, 50] }],
+            }),
+            'price',
+        );
+        await open(view5);
+        vi.useFakeTimers();
+        noValueCheck().click();
+        await nextTick();
+
+        expect(urls()).toEqual([
+            '/products?filter[price][gte]=10&filter[price][lte]=50&filter[price][empty]=true',
+        ]);
+    });
+
+    it('turns No value off, leaving the range or no filter', async () => {
+        const view6 = filter(
+            products({
+                filters: [{ id: 'price', value: null, empty: true }],
+            }),
+            'price',
+        );
+        await open(view6);
+        noValueCheck().click();
+        await nextTick();
+
+        expect(urls()).toEqual(['/products']);
+        view6.unmount();
+        inertia.get.mockClear();
+
+        const view7 = filter(
+            products({
+                filters: [{ id: 'price', value: [10, null], empty: true }],
+            }),
+            'price',
+        );
+        await open(view7);
+        noValueCheck().click();
+        await nextTick();
+
+        expect(urls()).toEqual(['/products?filter[price][gte]=10']);
+    });
+
+    it('says No value on its button, after the range', () => {
+        const label = (state: DataTableResource['meta']['filters'][number]) =>
+            filter(products({ filters: [state] }), 'price')
+                .findAll('[data-slot=data-table-range-filter] > span')
+                .at(-1)
+                ?.text();
+
+        expect(label({ id: 'price', value: null, empty: true })).toBe(
+            'No value',
+        );
+        expect(label({ id: 'price', value: [10, null], empty: true })).toBe(
+            '≥ 10, No value',
+        );
+    });
+
     it('clears its filter from the popover or from the button', async () => {
         const filtered = products({
             filters: [{ id: 'price', value: [10, 50] }],
@@ -1483,6 +1589,76 @@ describe('DataTableDateFilter', () => {
         await settle();
 
         expect(urls()).toEqual(['/products']);
+    });
+
+    const noValueCheck = () =>
+        document.querySelector<HTMLElement>(
+            '[data-slot=data-table-empty-filter] [role=checkbox]',
+        );
+
+    it('offers No value when its facet counts rows without one, and keeps them at once', async () => {
+        const view8 = filter(products(), 'released_on');
+        await open(view8);
+        expect(noValueCheck()).toBeNull();
+        view8.unmount();
+
+        const view9 = filter(
+            products({
+                facets: {
+                    released_on: {
+                        min: '2026-01-04',
+                        max: '2026-12-20',
+                        empty: 3,
+                    },
+                },
+                filters: [
+                    {
+                        id: 'released_on',
+                        value: ['2026-12-01', '2026-12-17'],
+                    },
+                ],
+            }),
+            'released_on',
+        );
+        await open(view9);
+        expect(
+            document.querySelector('[data-slot=data-table-empty-count]')
+                ?.textContent,
+        ).toBe('3');
+
+        noValueCheck()!.click();
+        await nextTick();
+
+        expect(urls()).toEqual([
+            '/products?filter[released_on][gte]=2026-12-01&filter[released_on][lte]=2026-12-17&filter[released_on][empty]=true',
+        ]);
+    });
+
+    it('says No value on its button, and turns it off', async () => {
+        const wrapper = filter(
+            products({
+                filters: [
+                    {
+                        id: 'released_on',
+                        value: ['2026-12-01', '2026-12-17'],
+                        empty: true,
+                    },
+                ],
+            }),
+            'released_on',
+        );
+
+        expect(trigger(wrapper).text()).toContain(
+            'Dec 1, 2026 – Dec 17, 2026, No value',
+        );
+
+        await open(wrapper);
+        noValueCheck()!.click();
+        await nextTick();
+
+        expect(urls()).toEqual([
+            '/products?filter[released_on][gte]=2026-12-01&filter[released_on][lte]=2026-12-17',
+        ]);
     });
 
     it('jumps to another month and year from its pickers, without filtering', async () => {

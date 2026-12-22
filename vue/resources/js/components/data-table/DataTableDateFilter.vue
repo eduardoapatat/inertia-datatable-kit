@@ -23,12 +23,16 @@ import {
     RangeCalendarPrevButton,
 } from '@/components/ui/range-calendar';
 import { Separator } from '@/components/ui/separator';
+import DataTableEmptyOption from '@/components/data-table/DataTableEmptyOption.vue';
 import type { useDataTable } from '@/composables/useDataTable';
 import {
     calendarRange,
     dayRangeLabel,
     daysFromCalendar,
+    emptyCount,
     warnDataTable,
+    withEmptyRows,
+    withNoValue,
 } from '@/lib/data-table';
 import type { DataTableCalendarRange } from '@/lib/data-table';
 import { defaultLocale } from '@/lib/data-table-format';
@@ -81,6 +85,18 @@ const label = computed(
 const filter = computed(
     () => target.value?.getFilterValue() as DataTableFilterState | undefined,
 );
+
+// "No value" shows when the facet counts rows without one, or while it is on.
+const emptyRows = computed(() =>
+    emptyCount(props.table.options.meta?.server?.value.facets[props.column]),
+);
+const offersEmpty = computed(
+    () => (emptyRows.value ?? 0) > 0 || filter.value?.empty === true,
+);
+
+function toggleEmpty(on: boolean) {
+    target.value?.setFilterValue(withEmptyRows(filter.value, on));
+}
 const days = computed(() =>
     Array.isArray(filter.value?.value)
         ? (filter.value.value as DataTableRange<string>)
@@ -197,12 +213,17 @@ function clear() {
                 </span>
                 <CalendarIcon v-else />
                 {{ label }}
-                <template v-if="days">
+                <template v-if="days || filter?.empty === true">
                     <Separator
                         orientation="vertical"
                         class="mx-0.5 data-[orientation=vertical]:h-4"
                     />
-                    <span>{{ dayRangeLabel(days, locale) }}</span>
+                    <span>{{
+                        withNoValue(
+                            days ? dayRangeLabel(days, locale) : '',
+                            filter?.empty,
+                        )
+                    }}</span>
                 </template>
             </Button>
         </PopoverTrigger>
@@ -307,6 +328,15 @@ function clear() {
                     </RangeCalendarGridBody>
                 </RangeCalendarGrid>
             </RangeCalendarRoot>
+            <template v-if="offersEmpty">
+                <Separator class="my-2" />
+                <DataTableEmptyOption
+                    class="px-1 pb-1"
+                    :checked="filter?.empty === true"
+                    :count="emptyRows"
+                    @toggle="toggleEmpty"
+                />
+            </template>
         </PopoverContent>
     </Popover>
 </template>
