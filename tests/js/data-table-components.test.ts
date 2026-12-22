@@ -71,6 +71,7 @@ function resource(
             path: 'http://localhost/products',
             per_page_options: [10, 20, 50],
             max_sorts: 3,
+            timezone: 'America/Santiago',
             sort: [],
             filters: [],
             search: '',
@@ -231,6 +232,29 @@ describe('DataTable', () => {
         expect(cells[2].find('b').text()).toBe('$1234.5');
         expect(cells[1].find('i').text()).toBe('Muebles#Mesa de roble');
         expect(wrapper.findAll('thead th')[2].text()).toBe('Cost (price)');
+    });
+});
+
+describe('DataTable time zone', () => {
+    it('shows datetimes in the table time zone', () => {
+        const products = resource({ timezone: 'UTC' }, [
+            { id: 1, published_at: '2026-12-17T02:59:00Z' },
+        ]);
+
+        products.meta.columns = [
+            {
+                id: 'published_at',
+                type: 'datetime',
+                label: 'Published',
+                sortable: false,
+                searchable: false,
+                filterable: false,
+            },
+        ];
+
+        const { wrapper } = render(products);
+
+        expect(wrapper.find('tbody td').text()).toContain('Dec 17, 2026');
     });
 });
 

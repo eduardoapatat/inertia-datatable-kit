@@ -106,6 +106,8 @@ export interface DataTableMeta {
     per_page_options: number[];
     /** How many columns a request may sort by at once. */
     max_sorts: number;
+    /** The zone of a datetime filter's days: datetimes are shown in it. */
+    timezone: string;
     sort: DataTableSortItem[];
     filters: DataTableFilter[];
     search: string;

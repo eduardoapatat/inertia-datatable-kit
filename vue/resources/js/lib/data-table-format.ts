@@ -17,22 +17,24 @@ export function formatCell(
     column: DataTableColumn,
     value: unknown,
     locale: string | undefined = defaultLocale(),
+    timeZone?: string,
 ): DataTableDisplay {
     if (Array.isArray(value)) {
         const items = value
-            .map((item) => formatScalar(column, item, locale))
+            .map((item) => formatScalar(column, item, locale, timeZone))
             .filter((item): item is string => typeof item === 'string');
 
         return items.length > 0 ? items : null;
     }
 
-    return formatScalar(column, value, locale);
+    return formatScalar(column, value, locale, timeZone);
 }
 
 function formatScalar(
     column: DataTableColumn,
     value: unknown,
     locale: string | undefined,
+    timeZone: string | undefined,
 ): string | boolean | null {
     // The server only sends scalars (and lists of them); anything else shows as empty.
     if (
@@ -59,7 +61,7 @@ function formatScalar(
         case 'date':
             return formatDate(String(value), locale);
         case 'datetime':
-            return formatDateTime(String(value), locale);
+            return formatDateTime(String(value), locale, timeZone);
         default:
             return String(value);
     }
@@ -83,16 +85,29 @@ function formatDate(value: string, locale: string | undefined): string {
     }).format(day);
 }
 
-/** An instant, shown in the browser's time zone. */
-function formatDateTime(value: string, locale: string | undefined): string {
+/** An instant, shown in the given time zone (the table's), else in the browser's. */
+function formatDateTime(
+    value: string,
+    locale: string | undefined,
+    timeZone: string | undefined,
+): string {
     const instant = new Date(value);
 
     if (Number.isNaN(instant.getTime())) {
         return value;
     }
 
-    return new Intl.DateTimeFormat(locale, {
+    const options: Intl.DateTimeFormatOptions = {
         dateStyle: 'medium',
         timeStyle: 'short',
-    }).format(instant);
+    };
+
+    try {
+        return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(
+            instant,
+        );
+    } catch {
+        // A zone the browser does not know: Intl throws a RangeError.
+        return new Intl.DateTimeFormat(locale, options).format(instant);
+    }
 }

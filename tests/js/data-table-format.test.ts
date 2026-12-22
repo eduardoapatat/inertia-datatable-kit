@@ -99,6 +99,46 @@ describe('formatCell', () => {
         ).toBe('Dec 16, 2026, 11:59 PM');
     });
 
+    it('shows a datetime in the time zone it is given, the table one', () => {
+        const instant = '2026-12-17T02:59:00Z';
+
+        expect(
+            plain(formatCell(column('datetime'), instant, 'en-US', 'UTC')),
+        ).toBe('Dec 17, 2026, 2:59 AM');
+        expect(
+            plain(
+                formatCell(column('datetime'), instant, 'en-US', 'Asia/Tokyo'),
+            ),
+        ).toBe('Dec 17, 2026, 11:59 AM');
+    });
+
+    it('falls back to the browser time zone when the one given is not valid', () => {
+        expect(
+            plain(
+                formatCell(
+                    column('datetime'),
+                    '2026-12-17T02:59:00Z',
+                    'en-US',
+                    'Mars/Olympus',
+                ),
+            ),
+        ).toBe('Dec 16, 2026, 11:59 PM');
+    });
+
+    it('never moves a date, whatever time zone it is given', () => {
+        expect(
+            formatCell(column('date'), '2026-12-17', 'en-US', 'Asia/Tokyo'),
+        ).toBe('Dec 17, 2026');
+        expect(
+            formatCell(
+                column('date'),
+                '2026-12-17',
+                'en-US',
+                'Pacific/Pago_Pago',
+            ),
+        ).toBe('Dec 17, 2026');
+    });
+
     it('leaves empty values empty', () => {
         for (const type of [
             'text',

@@ -680,7 +680,8 @@ it('answers every query like the contract says, on any database', function (int 
             ->and($json['meta']['search'])->toBe($state['search'], $context)
             ->and($json['meta']['facets'])->toBe(inventoryJson(inventoryFacets($rows, $state)), $context)
             ->and($json['meta']['per_page_options'])->toBe(INVENTORY_PER_PAGE_OPTIONS, $context)
-            ->and($json['meta']['max_sorts'])->toBe(3, $context);
+            ->and($json['meta']['max_sorts'])->toBe(3, $context)
+            ->and($json['meta']['timezone'])->toBe('UTC', $context);
 
         // The echo is the state the frontend keeps: sent back, it gives the same page and state.
         $again = $this->getJson('/inventory?'.http_build_query(inventoryQueryFromMeta($json['meta'])))->assertOk()->json();

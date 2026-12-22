@@ -35,7 +35,7 @@ Eloquent writes a Carbon in its own zone without converting it. `Carbon::parse('
 
 - A datetime filter's days (`?filter[created_at]=2026-12-17`) run from midnight to midnight in the table's `timezone()`, which is `app.timezone` by default. With UTC that means 21:00 to 21:00 for a Chilean user: override `timezone()` with the users' zone, or the user's own (`auth()->user()->timezone`).
 - The last day of a range counts whole (the range ends before the day after it).
-- **Pending (Vue stage):** send `meta.timezone`, so the frontend shows datetimes in the same zone the filter uses. Otherwise a row from the 16th at 22:00 in Chile shows as "16" but matches a filter on the 17th.
+- The response sends that zone as `meta.timezone`, and the frontend shows datetimes in it: a row shows on the same day it filters as. Shown in the browser's zone instead, a row from the 16th at 22:00 in Chile would show as "16" but match a filter on the 17th of a UTC table.
 
 ### Deadlines
 
@@ -96,6 +96,6 @@ Eloquent writes a Carbon in its own zone without converting it. `Carbon::parse('
 - Every change becomes a visit with the new query string (Inertia `router.get` with `preserveState`), never client-side filtering.
 - Option filters take their options from `meta.columns[].options` and their counts from `meta.facets`; range filters their bounds from `meta.facets`.
 - `multiple: true` columns render a list (badges); their filter is "any of".
-- Dates: see the trap above. Datetimes: the zone from `meta.timezone` (to add).
+- Dates: see the trap above. Datetimes: in the zone from `meta.timezone`.
 - Formats (numbers, currency, dates) follow the app's locale with `Intl`, configurable per column.
 - `AGENTS.md` is at its ~60 line limit: the frontend details will need their own doc here.

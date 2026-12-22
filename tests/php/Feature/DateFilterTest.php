@@ -132,3 +132,12 @@ it('cannot search a date', function (Closure $column, string $message): void {
     'date' => [fn () => Column::date('released_on')->searchable(), 'Column "released_on": a date column cannot be searched'],
     'datetime' => [fn () => Column::dateTime('published_at')->searchable(), 'Column "published_at": a datetime column cannot be searched'],
 ]);
+
+it('tells the frontend the time zone of its days', function (): void {
+    $this->getJson('/dates')->assertOk()->assertJsonPath('meta.timezone', 'UTC');
+    $this->getJson('/dates-santiago')->assertOk()->assertJsonPath('meta.timezone', 'America/Santiago');
+
+    config(['app.timezone' => 'Europe/Madrid']);
+
+    $this->getJson('/dates')->assertOk()->assertJsonPath('meta.timezone', 'Europe/Madrid');
+});

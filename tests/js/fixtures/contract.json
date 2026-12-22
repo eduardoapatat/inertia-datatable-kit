@@ -7,6 +7,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [],
             "search": "",
@@ -169,6 +170,7 @@
             "current_page": 2,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [],
             "search": "",
@@ -331,6 +333,7 @@
             "current_page": 1,
             "per_page": 20,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [],
             "search": "",
@@ -493,6 +496,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [
                 {
                     "id": "price",
@@ -664,6 +668,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [],
             "search": "mesa roja",
@@ -826,6 +831,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [
                 {
@@ -993,6 +999,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [
                 {
@@ -1163,6 +1170,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [
                 {
@@ -1333,6 +1341,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [
                 {
@@ -1503,6 +1512,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [
                 {
@@ -1670,6 +1680,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [
                 {
@@ -1840,6 +1851,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [
                 {
@@ -2010,6 +2022,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [
                 {
@@ -2180,6 +2193,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [
                 {
@@ -2350,6 +2364,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [
                 {
@@ -2518,6 +2533,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [
                 {
@@ -2686,6 +2702,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [
                 {
@@ -2857,6 +2874,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [
                 {
@@ -3027,6 +3045,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [],
             "filters": [
                 {
@@ -3196,6 +3215,7 @@
             "current_page": 1,
             "per_page": 10,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [
                 {
                     "id": "tags_count",
@@ -3371,6 +3391,7 @@
             "current_page": 1,
             "per_page": 20,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [
                 {
                     "id": "released_on",
@@ -3549,6 +3570,7 @@
             "current_page": 1,
             "per_page": 20,
             "max_sorts": 3,
+            "timezone": "UTC",
             "sort": [
                 {
                     "id": "price",

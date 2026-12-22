@@ -98,6 +98,10 @@ function ariaSort(column: Column<DataTableFeatures, TRow, unknown>) {
                                             cell.column.columnDef.meta.column
                                         "
                                         :value="cell.getValue()"
+                                        :time-zone="
+                                            table.options.meta?.server?.value
+                                                .timezone
+                                        "
                                     />
                                 </slot>
                             </TableCell>

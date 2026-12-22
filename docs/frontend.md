@@ -108,7 +108,7 @@ Default display by type (`formatCell`):
 | boolean | a check or a dash, with "Yes"/"No" for screen readers |
 | option | the label of the declared option (an unknown value as it is); to-many columns as badges |
 | date | `dateStyle: 'medium'` in UTC: a day never moves to the day before or after |
-| datetime | date and time in the browser's time zone |
+| datetime | date and time in the table's time zone (`meta.timezone`); the browser's if it does not know that zone |
 | empty (`null`, `''`, `[]`) | nothing |
 
 The locale is `<html lang>` (Laravel writes `app.locale` there), else the browser's.

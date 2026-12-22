@@ -8,9 +8,13 @@ import type { DataTableColumn } from '@/types/data-table';
 const props = defineProps<{
     column: DataTableColumn;
     value: unknown;
+    /** The table's time zone, for datetimes. */
+    timeZone?: string;
 }>();
 
-const display = computed(() => formatCell(props.column, props.value));
+const display = computed(() =>
+    formatCell(props.column, props.value, undefined, props.timeZone),
+);
 </script>
 
 <template>

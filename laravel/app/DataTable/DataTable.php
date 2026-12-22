@@ -173,6 +173,8 @@ abstract class DataTable implements Arrayable, Responsable
             'per_page_options' => $perPageOptions,
             // So the frontend stops offering more sorts than the request may hold.
             'max_sorts' => $this->maxSorts(),
+            // The zone of a datetime filter's days, so the frontend shows datetimes in the same one.
+            'timezone' => $this->timezone(),
             // Only the requested sort: echoing the default one would show it as the user's choice,
             // and removing it would bring it back.
             'sort' => array_map(fn (SortItem $item): array => $item->toArray(), $sort),
