@@ -90,6 +90,8 @@ const visit = {
     preserveScroll: true,
     replace: true,
     only: ['products'],
+    onStart: expect.any(Function),
+    onFinish: expect.any(Function),
 };
 
 beforeEach(() => {
@@ -294,7 +296,113 @@ describe('useDataTable', () => {
         expect(inertia.get).toHaveBeenLastCalledWith('/products', {}, visit);
     });
 
-    it('hides columns without a visit', async () => {
+    describe('remembering hidden columns', () => {
+        let stored: Map<string, string>;
+
+        beforeEach(() => {
+            stored = new Map();
+            vi.stubGlobal('localStorage', {
+                getItem: (key: string) => stored.get(key) ?? null,
+                setItem: (key: string, value: string) => stored.set(key, value),
+                removeItem: (key: string) => stored.delete(key),
+            });
+        });
+
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
+        it('hides the columns asked for until the user changes them', () => {
+            const { table } = useDataTable(() => resource(), {
+                hidden: ['price'],
+            });
+
+            expect(table.getColumn('price')?.getIsVisible()).toBe(false);
+            expect(table.getColumn('name')?.getIsVisible()).toBe(true);
+        });
+
+        it('prefers what the user chose last time', () => {
+            stored.set('datatable:/products:table:hidden', '["name"]');
+
+            const { table } = useDataTable(() => resource(), {
+                hidden: ['price'],
+            });
+
+            expect(table.getColumn('name')?.getIsVisible()).toBe(false);
+            expect(table.getColumn('price')?.getIsVisible()).toBe(true);
+        });
+
+        it('saves each change, per page and table, without a visit', async () => {
+            inertia.url = '/products?page=3';
+
+            const { table } = useDataTable(() => resource(), { name: 'inv' });
+
+            table.getColumn('price')?.toggleVisibility(false);
+            await nextTick();
+
+            expect(stored.get('datatable:/products:inv:hidden')).toBe(
+                '["price"]',
+            );
+            expect(stored.has('datatable:/products:table:hidden')).toBe(false);
+            expect(inertia.get).not.toHaveBeenCalled();
+
+            table.getColumn('price')?.toggleVisibility(true);
+            await nextTick();
+
+            expect(stored.get('datatable:/products:inv:hidden')).toBe('[]');
+        });
+
+        it('starts from what was asked when the stored value is broken', () => {
+            stored.set('datatable:/products:table:hidden', '{oops');
+
+            const { table } = useDataTable(() => resource(), {
+                hidden: ['price'],
+            });
+
+            expect(table.getColumn('price')?.getIsVisible()).toBe(false);
+        });
+    });
+
+    it('says it is loading once a visit takes longer than 200 ms', () => {
+        const { table, loading } = useDataTable(() => resource(), {
+            only: ['products'],
+        });
+
+        table.setPageIndex(1);
+        const options = inertia.get.mock.calls[0][2];
+
+        expect(loading.value).toBe(false);
+        expect(table.options.meta?.loading?.value).toBe(false);
+
+        options.onStart();
+        vi.advanceTimersByTime(199);
+        expect(loading.value).toBe(false);
+
+        vi.advanceTimersByTime(1);
+        expect(loading.value).toBe(true);
+        expect(table.options.meta?.loading?.value).toBe(true);
+
+        options.onFinish();
+        expect(loading.value).toBe(false);
+    });
+
+    it('never says it is loading for a visit that ends quickly', () => {
+        const { table, loading } = useDataTable(() => resource(), {
+            only: ['products'],
+        });
+
+        table.setPageIndex(1);
+        const options = inertia.get.mock.calls[0][2];
+
+        options.onStart();
+        vi.advanceTimersByTime(150);
+        options.onFinish();
+        vi.advanceTimersByTime(1000);
+
+        expect(loading.value).toBe(false);
+    });
+
+    it('hides columns without a visit, and without storage on the server', async () => {
         const { table } = useDataTable(() => resource(), {
             only: ['products'],
         });
@@ -331,7 +439,13 @@ describe('useDataTable', () => {
         expect(inertia.get).toHaveBeenCalledWith(
             '/products?page=4&inv_sort=name',
             {},
-            { preserveState: true, preserveScroll: true, replace: true },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                onStart: expect.any(Function),
+                onFinish: expect.any(Function),
+            },
         );
     });
 

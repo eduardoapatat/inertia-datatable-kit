@@ -493,3 +493,42 @@ export function dayRangeLabel(
 
     return to !== null ? `≤ ${format(to)}` : '';
 }
+
+/** Where a table's hidden columns are remembered: per page (without its query) and table. */
+export function visibilityKey(url: string, name: string | undefined): string {
+    return `datatable:${url.split('?')[0]}:${name ?? 'table'}:hidden`;
+}
+
+/** The hidden columns as stored: a JSON list of their ids. */
+export function writeHidden(state: Record<string, boolean>): string {
+    return JSON.stringify(
+        Object.keys(state).filter((id) => state[id] === false),
+    );
+}
+
+/**
+ * The visibility a stored value asks for, with only the columns the table still has; null when
+ * there is none or it is not a list of ids (written by something else, or by hand).
+ */
+export function readHidden(
+    text: string | null,
+    columnIds: string[],
+): Record<string, boolean> | null {
+    let value: unknown;
+
+    try {
+        value = JSON.parse(text ?? '');
+    } catch {
+        return null;
+    }
+
+    if (!Array.isArray(value) || !value.every((id) => typeof id === 'string')) {
+        return null;
+    }
+
+    return Object.fromEntries(
+        (value as string[])
+            .filter((id) => columnIds.includes(id))
+            .map((id) => [id, false]),
+    );
+}

@@ -8,6 +8,7 @@ import DataTableSearch from '@/components/data-table/DataTableSearch.vue';
 import DataTableSortMenu from '@/components/data-table/DataTableSortMenu.vue';
 import DataTableTextFilter from '@/components/data-table/DataTableTextFilter.vue';
 import DataTableToolbar from '@/components/data-table/DataTableToolbar.vue';
+import DataTableViewOptions from '@/components/data-table/DataTableViewOptions.vue';
 import { useDataTable } from '@/composables/useDataTable';
 import type { DataTableResource } from '@/types/data-table';
 
@@ -17,6 +18,7 @@ const props = defineProps<{
 
 const { table } = useDataTable(() => props.products, {
     only: ['products'],
+    hidden: ['published_at'],
 });
 
 const currency = new Intl.NumberFormat(undefined, {
@@ -48,6 +50,7 @@ const currency = new Intl.NumberFormat(undefined, {
                 <DataTableDateFilter :table="table" column="published_at" />
                 <template #actions>
                     <DataTableSortMenu :table="table" />
+                    <DataTableViewOptions :table="table" />
                 </template>
             </DataTableToolbar>
             <template #cell-price="{ value }">

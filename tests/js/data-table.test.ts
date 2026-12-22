@@ -2,6 +2,7 @@ import { CalendarDate } from '@internationalized/date';
 import { describe, expect, it } from 'vite-plus/test';
 import {
     queryFromState,
+    readHidden,
     rangeFromInputs,
     rangeLabel,
     addSort,
@@ -16,6 +17,8 @@ import {
     sortBy,
     stateFromMeta,
     updateSort,
+    visibilityKey,
+    writeHidden,
     withTableQuery,
 } from '@/lib/data-table';
 import type { DataTableColumn, DataTableMeta } from '@/types/data-table';
@@ -563,5 +566,45 @@ describe('the date range filter', () => {
             '≤ Dec 17, 2026',
         );
         expect(dayRangeLabel([null, null], 'en-US')).toBe('');
+    });
+});
+
+describe('remembering hidden columns', () => {
+    const ids = ['name', 'sku', 'price'];
+
+    it('keys them by page and table, whatever the query string', () => {
+        expect(visibilityKey('/products?page=2&sort=name', undefined)).toBe(
+            'datatable:/products:table:hidden',
+        );
+        expect(visibilityKey('/products', 'inv')).toBe(
+            'datatable:/products:inv:hidden',
+        );
+    });
+
+    it('reads the hidden ids it wrote, and only known ones', () => {
+        expect(
+            readHidden(writeHidden({ sku: false, price: true }), ids),
+        ).toEqual({
+            sku: false,
+        });
+        expect(readHidden('["sku","gone"]', ids)).toEqual({ sku: false });
+        expect(writeHidden({ name: true, sku: false, price: false })).toBe(
+            '["sku","price"]',
+        );
+    });
+
+    it('reads nothing from a missing, broken or foreign value', () => {
+        for (const text of [
+            null,
+            '',
+            '{',
+            '{"sku":false}',
+            '"sku"',
+            '[1,null]',
+        ]) {
+            expect(readHidden(text, ids), String(text)).toBeNull();
+        }
+
+        expect(readHidden('[]', ids)).toEqual({});
     });
 });

@@ -44,6 +44,7 @@ function ariaSort(column: Column<DataTableFeatures, TRow, unknown>) {
     <div
         data-slot="data-table"
         class="flex w-full flex-col gap-2.5 overflow-auto"
+        :aria-busy="table.options.meta?.loading?.value || undefined"
     >
         <slot />
         <div class="overflow-hidden rounded-md border">
@@ -72,7 +73,12 @@ function ariaSort(column: Column<DataTableFeatures, TRow, unknown>) {
                         </TableHead>
                     </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody
+                    class="transition-opacity"
+                    :class="{
+                        'opacity-50': table.options.meta?.loading?.value,
+                    }"
+                >
                     <template v-if="table.getRowModel().rows.length > 0">
                         <TableRow
                             v-for="row in table.getRowModel().rows"

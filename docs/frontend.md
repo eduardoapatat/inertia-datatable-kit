@@ -38,12 +38,12 @@ To look at it: `bin/demo serve`, log in as `test@example.com` / `password` and o
 |---|---|
 | `types/data-table.ts` | The contract as types: `DataTableResource<TRow>`, columns by type, filter values, facets |
 | `lib/data-table.ts` | Pure functions: `stateFromMeta()` (meta → TanStack state), `queryFromState()` (state → `[key, value]` pairs in the kit's query string, defaults left out), `withTableQuery()` (the page URL with only this table's parameters replaced) |
-| `composables/useDataTable.ts` | `useDataTable(() => props.products, { only: ['products'], name? })`: a TanStack Table v9 in manual mode whose state comes from `meta`; every change is an Inertia visit |
+| `composables/useDataTable.ts` | `useDataTable(() => props.products, { only: ['products'], name?, hidden? })`: a TanStack Table v9 in manual mode whose state comes from `meta`; every change is an Inertia visit. Returns `table`, `meta`, `resetFilters` and `loading` |
 | `lib/data-table-format.ts` | `formatCell(column, value, locale?)`: how a cell shows a value by default, by column type |
 | `components/data-table/DataTable.vue` | The table: headers, cells, the empty state and the pagination |
 | `components/data-table/DataTableCell.vue` | The default cell |
 | `components/data-table/DataTablePagination.vue` | Rows shown, rows per page (`meta.per_page_options`), page count and the four page buttons |
-| `components/data-table/DataTableColumnHeader.vue` | A sortable column's header: label, arrow and the Asc/Desc menu |
+| `components/data-table/DataTableColumnHeader.vue` | A column's header: label, and a menu with Asc/Desc (sortable columns, with an arrow) and Hide |
 | `components/data-table/DataTableToolbar.vue` | The row above the table: the filters the app places (left), Reset, and `#actions` (right) |
 | `components/data-table/DataTableSearch.vue` | The global search (`search`) |
 | `components/data-table/DataTableTextFilter.vue` | The text filter of one column (`filter[col]`) |
@@ -51,13 +51,15 @@ To look at it: `bin/demo serve`, log in as `test@example.com` / `password` and o
 | `components/data-table/DataTableDateFilter.vue` | The range of days of a date or datetime column, from a calendar |
 | `components/data-table/DataTableRangeFilter.vue` | The min/max filter of a number column, with a slider between its facet bounds |
 | `components/data-table/DataTableSortMenu.vue` | The list of sorts: add, change column or direction, remove, reset |
+| `components/data-table/DataTableViewOptions.vue` | "View": shows and hides columns, with a search |
 
 How the composable behaves:
 - Sorting, filtering, searching or changing the page size goes back to the first page.
 - The search and text filters wait 300 ms after the last key (`debounceMs`); clearing them, and every other change, visits at once.
 - What is typed shows at once (a local draft) and gives way to the server's state when the response arrives.
 - `per_page` stays in the URL once chosen or when the URL had it; otherwise the table's default applies.
-- Column visibility is local: no visit.
+- Column visibility is local: no visit. `hidden: ['published_at']` hides columns until the user shows them. What the user chooses is kept in `localStorage` under `datatable:<path>:<name or "table">:hidden` (a JSON list of ids), per page and table, and wins over `hidden` from then on; unknown ids and broken values are ignored. To forget it: `localStorage.removeItem('datatable:/products:table:hidden')`.
+- `loading` turns `true` when a visit has waited 200 ms for its response, and `false` when it ends: a quick response shows nothing, so the rows do not flicker. It is also in `table.options.meta.loading`.
 - A filter's value in TanStack is `{ value, empty? }`, the filter of `meta.filters` without its id.
 - Ids with a dot (`category.name`) are read as a key, not a path.
 - `name` must match the table's `name()` in PHP: it prefixes the parameters, and the others on the page stay.
@@ -84,6 +86,7 @@ const { table } = useDataTable(() => props.products, { only: ['products'] });
             <DataTableDateFilter :table="table" column="released_on" />
             <template #actions>
                 <DataTableSortMenu :table="table" />
+                <DataTableViewOptions :table="table" />
             </template>
         </DataTableToolbar>
     </DataTable>
@@ -91,7 +94,7 @@ const { table } = useDataTable(() => props.products, { only: ['products'] });
 ```
 
 - A slot per column replaces the default cell (`#cell-<id>`: `value`, `row` as the server sent it, and the TanStack `column`) or header (`#header-<id>`). An id with a dot needs the dynamic form, ``#[`cell-category.name`]``: in `#cell-category.name` Vue would read `.name` as a modifier.
-- Sortable columns get `DataTableColumnHeader`: a button with the label and an arrow, and a menu with Asc and Desc. The column chosen last goes first in the sort, ahead of the earlier ones (`sort=name,-price`); choosing its active direction again removes it. The backend keeps the first `max_sorts` (3). `aria-sort` goes on the first sort's header only.
+- Every header is a `DataTableColumnHeader`: a button with the label and a menu. A sortable column gets an arrow and Asc and Desc; every column gets Hide. The column chosen last goes first in the sort, ahead of the earlier ones (`sort=name,-price`); choosing its active direction again removes it. The backend keeps the first `max_sorts` (3). `aria-sort` goes on the first sort's header only.
 - A `#header-<id>` slot can keep the menu with another label: `<DataTableColumnHeader :column="column" label="Cost" />`.
 - Query strings leave commas readable (`sort=-price,name`): a comma never splits a value, lists repeat their key.
 - The default slot goes above the table (the toolbar's place).
@@ -101,6 +104,8 @@ const { table } = useDataTable(() => props.products, { only: ['products'] });
 - A boolean's checks map onto its filter: Yes `true`, No `false`, Yes + No `[empty]=false` (rows with a value), Yes + No value `true` with `[empty]=true`, all three no filter.
 - `DataTableRangeFilter` (props `column` and an optional `title`) takes a number column's Min and Max (`[gte]`/`[lte]`); a bound left empty is open, and reversed bounds swap. With `->faceted()` its facet's `{min, max}` become the inputs' hints and the ends of a slider; without it, only the inputs show. Typing waits like a text filter; the slider writes once, on release. An `[empty]` from the URL is kept; there is no control for it, since range facets do not count the rows without a value.
 - `DataTableDateFilter` (props `column` and an optional `title`) picks a range of whole days in a one-month calendar, with month and year pickers (years: the facet's when faceted, else a century back and ten ahead) (`[gte]`/`[lte]` as `YYYY-MM-DD`; one day is the same start and end). It filters once both ends are chosen, and opens on the filter's start, else the facet's latest day, else today. Days are shown in UTC so they never move; a datetime column's days are the table's `timezone()`, the zone its cells show.
+- `DataTableViewOptions` (in `#actions`, next to Sort) lists every column with a check on the visible ones; choosing one hides or shows it. Reset does not touch visibility: it is not a filter.
+- While `loading`, `DataTable` sets `aria-busy="true"` and dims the rows (`opacity-50`).
 - The sort menu adds the first sortable column not in use, at the end, up to `meta.max_sorts`. It does not reorder: remove and add again. Its rows are keyed by position, so changing a row's column keeps the menu open.
 - The components read the server's meta from `table.options.meta.server`, which the composable fills: they only need `table`.
 - The UI texts are fixed English inside the components, for now.

@@ -202,3 +202,27 @@ it('filters by a range of days from the calendar', function () {
         ->assertQueryStringMissing('filter')
         ->assertNoJavaScriptErrors();
 });
+
+it('hides columns from the view menu and the header, and remembers them', function () {
+    Product::factory()->create(['sku' => 'AB-1234']);
+
+    $page = visit('/products')
+        ->assertDontSeeIn('[data-slot=table-header]', 'Published')
+        ->click('[aria-label="Toggle columns"]')
+        ->click('[data-slot=command-item]:has-text("SKU")')
+        ->assertDontSeeIn('[data-slot=table-header]', 'SKU')
+        ->assertDontSee('AB-1234');
+
+    $page->refresh()
+        ->assertSee('Rows per page')
+        ->assertDontSeeIn('[data-slot=table-header]', 'SKU')
+        ->click('[aria-label="Toggle columns"]')
+        ->click('[data-slot=command-item]:has-text("SKU")')
+        ->assertSeeIn('[data-slot=table-header]', 'SKU')
+        ->assertSee('AB-1234')
+        ->click('[aria-label="Toggle columns"]')
+        ->click('thead button:has-text("Price")')
+        ->click('[data-slot=dropdown-menu-item]:has-text("Hide")')
+        ->assertDontSeeIn('[data-slot=table-header]', 'Price')
+        ->assertNoJavaScriptErrors();
+});

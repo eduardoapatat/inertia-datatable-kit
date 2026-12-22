@@ -19,6 +19,7 @@ import DataTableSearch from '@/components/data-table/DataTableSearch.vue';
 import DataTableSortMenu from '@/components/data-table/DataTableSortMenu.vue';
 import DataTableTextFilter from '@/components/data-table/DataTableTextFilter.vue';
 import DataTableToolbar from '@/components/data-table/DataTableToolbar.vue';
+import DataTableViewOptions from '@/components/data-table/DataTableViewOptions.vue';
 import { useDataTable } from '@/composables/useDataTable';
 import type { DataTableFeatures } from '@/composables/useDataTable';
 import type { DataTableResource, DataTableRow } from '@/types/data-table';
@@ -154,6 +155,8 @@ const texts = (wrapper: ReturnType<typeof mount>, selector: string) =>
 enableAutoUnmount(afterEach);
 
 beforeEach(() => {
+    // Hidden columns are remembered in localStorage: each test starts with none.
+    localStorage.clear();
     inertia.get.mockClear();
     inertia.url = '/products';
     document.documentElement.lang = 'en-US';
@@ -409,15 +412,62 @@ describe('DataTableColumnHeader', () => {
         await nextTick();
     }
 
-    it('makes a sortable header a button and leaves the others as text', () => {
+    it('gives every header a menu, with an arrow only when it sorts', () => {
         const { wrapper } = render(sortable());
 
-        expect(head(wrapper, 'Price').find('button').exists()).toBe(true);
         expect(
             head(wrapper, 'Price').find('button').attributes('data-direction'),
         ).toBe('none');
-        expect(head(wrapper, 'Status').find('button').exists()).toBe(false);
+        expect(head(wrapper, 'Price').find('svg').exists()).toBe(true);
+        expect(head(wrapper, 'Status').find('button').exists()).toBe(true);
+        expect(
+            head(wrapper, 'Status').find('button').attributes('data-direction'),
+        ).toBeUndefined();
+        expect(head(wrapper, 'Status').find('svg').exists()).toBe(false);
         expect(head(wrapper, 'Price').attributes('aria-sort')).toBeUndefined();
+    });
+
+    const items = () =>
+        Array.from(
+            document.querySelectorAll<HTMLElement>(
+                '[data-slot=dropdown-menu-checkbox-item], [data-slot=dropdown-menu-item]',
+            ),
+        );
+
+    it('hides a column from its header menu, sortable or not', async () => {
+        const { wrapper, table } = render(sortable());
+
+        await head(wrapper, 'Status')
+            .find('button')
+            .trigger('click', { button: 0 });
+        await nextTick();
+
+        expect(items().map((item) => item.textContent?.trim())).toEqual([
+            'Hide',
+        ]);
+
+        items()[0].click();
+        await nextTick();
+
+        expect(table.getColumn('status')?.getIsVisible()).toBe(false);
+        expect(texts(wrapper, 'thead th')).not.toContain('Status');
+
+        await head(wrapper, 'Price')
+            .find('button')
+            .trigger('click', { button: 0 });
+        await nextTick();
+
+        expect(items().map((item) => item.textContent?.trim())).toEqual([
+            'Asc',
+            'Desc',
+            'Hide',
+        ]);
+
+        items().at(-1)!.click();
+        await nextTick();
+
+        expect(texts(wrapper, 'thead th')).not.toContain('Price');
+        expect(inertia.get).not.toHaveBeenCalled();
     });
 
     it('shows the active sort on its header and in its menu', async () => {
@@ -1468,5 +1518,118 @@ describe('DataTableDateFilter', () => {
             expect.stringContaining('"released_on" is not filterable'),
         ]);
         warn.mockRestore();
+    });
+});
+
+describe('DataTable while loading', () => {
+    it('marks the table busy and dims its rows until the response', async () => {
+        const { wrapper, table } = render();
+        const root = () => wrapper.find('[data-slot=data-table]');
+        const body = () => wrapper.find('tbody');
+
+        expect(root().attributes('aria-busy')).toBeUndefined();
+        expect(body().classes()).not.toContain('opacity-50');
+
+        table.setPageIndex(1);
+        const options = inertia.get.mock.calls.at(-1)![2];
+        options.onStart();
+
+        await vi.waitFor(() =>
+            expect(root().attributes('aria-busy')).toBe('true'),
+        );
+        expect(body().classes()).toContain('opacity-50');
+
+        options.onFinish();
+        await nextTick();
+
+        expect(root().attributes('aria-busy')).toBeUndefined();
+        expect(body().classes()).not.toContain('opacity-50');
+    });
+});
+
+describe('DataTableViewOptions', () => {
+    function view(products: DataTableResource = resource()) {
+        const captured: { table?: VueTable<DataTableFeatures, DataTableRow> } =
+            {};
+        const Page = defineComponent({
+            setup() {
+                const { table } = useDataTable(() => products, {
+                    only: ['products'],
+                });
+                captured.table = table;
+
+                return () =>
+                    h('div', [
+                        h(DataTableViewOptions, { table }),
+                        h(DataTable, { table }),
+                    ]);
+            },
+        });
+
+        return {
+            wrapper: mount(Page, { attachTo: document.body }),
+            table: captured.table!,
+        };
+    }
+
+    const items = () =>
+        Array.from(
+            document.querySelectorAll<HTMLElement>('[data-slot=command-item]'),
+        );
+
+    const item = (label: string) =>
+        items().find((element) => element.textContent?.trim() === label)!;
+
+    async function open(wrapper: ReturnType<typeof mount>) {
+        await wrapper
+            .find('button[aria-label="Toggle columns"]')
+            .trigger('click');
+        await vi.waitFor(() =>
+            expect(
+                document.querySelector('[data-slot=command-item]'),
+            ).not.toBeNull(),
+        );
+    }
+
+    const checks = () =>
+        items().map((element) => [
+            element.textContent?.trim(),
+            element
+                .querySelector('[data-slot=data-table-view-check]')
+                ?.getAttribute('data-visible'),
+        ]);
+
+    it('lists every column with a check on the visible ones', async () => {
+        const { wrapper, table } = view();
+
+        table.getColumn('price')?.toggleVisibility(false);
+        await open(wrapper);
+
+        expect(checks()).toEqual([
+            ['Name', 'true'],
+            ['Category', 'true'],
+            ['Price', 'false'],
+            ['Featured', 'true'],
+            ['Status', 'true'],
+            ['Tags', 'true'],
+            ['Released', 'true'],
+        ]);
+    });
+
+    it('hides and shows a column without a visit', async () => {
+        const { wrapper } = view();
+
+        await open(wrapper);
+        item('Category').click();
+        await nextTick();
+
+        expect(texts(wrapper, 'thead th')).not.toContain('Category');
+        expect(wrapper.findAll('tbody tr')[0].findAll('td')).toHaveLength(6);
+
+        item('Category').click();
+        await nextTick();
+
+        expect(texts(wrapper, 'thead th')).toContain('Category');
+        expect(inertia.get).not.toHaveBeenCalled();
     });
 });

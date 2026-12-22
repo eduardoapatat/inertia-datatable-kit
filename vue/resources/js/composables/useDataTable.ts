@@ -17,11 +17,14 @@ import type {
     ColumnVisibilityState,
 } from '@tanstack/vue-table';
 import { computed, onScopeDispose, ref, watch } from 'vue';
-import type { ComputedRef } from 'vue';
+import type { ComputedRef, Ref } from 'vue';
 import {
     queryFromState,
+    readHidden,
     stateFromMeta,
+    visibilityKey,
     withTableQuery,
+    writeHidden,
 } from '@/lib/data-table';
 import type { DataTableState } from '@/lib/data-table';
 import type {
@@ -53,6 +56,8 @@ declare module '@tanstack/vue-table' {
         server?: ComputedRef<DataTableMeta>;
         /** Clears the search and every filter in one visit. */
         resetFilters?: () => void;
+        /** Whether a visit has been waiting for its response for a while. */
+        loading?: Ref<boolean>;
     }
 }
 
@@ -63,6 +68,8 @@ export interface UseDataTableOptions {
     name?: string;
     /** How long typing in the search or a text filter waits before a visit. */
     debounceMs?: number;
+    /** The columns hidden until the user shows them; what the user chose last time wins. */
+    hidden?: string[];
 }
 
 /**
@@ -82,16 +89,28 @@ export function useDataTable<TRow extends DataTableRow>(
     // What the user changed and the server has not answered yet.
     const draftSearch = ref<string | null>(null);
     const draftFilters = ref<ColumnFiltersState | null>(null);
-    const columnVisibility = ref<ColumnVisibilityState>({});
+    const storageKey = visibilityKey(page.url, options.name);
+    const columnVisibility = ref<ColumnVisibilityState>(
+        readHidden(
+            storage()?.getItem(storageKey) ?? null,
+            meta.value.columns.map((column) => column.id),
+        ) ??
+            Object.fromEntries((options.hidden ?? []).map((id) => [id, false])),
+    );
+    const loading = ref(false);
     let pageSizeChosen = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let slow: ReturnType<typeof setTimeout> | undefined;
 
     watch(meta, () => {
         draftSearch.value = null;
         draftFilters.value = null;
     });
 
-    onScopeDispose(() => clearTimeout(timer));
+    onScopeDispose(() => {
+        clearTimeout(timer);
+        clearTimeout(slow);
+    });
 
     const columns = computed<ColumnDef<DataTableFeatures, TRow, unknown>[]>(
         () =>
@@ -141,6 +160,15 @@ export function useDataTable<TRow extends DataTableRow>(
                 preserveScroll: true,
                 replace: true,
                 ...(options.only ? { only: options.only } : {}),
+                // A quick response shows no loading state, so the rows do not flicker.
+                onStart: () => {
+                    clearTimeout(slow);
+                    slow = setTimeout(() => (loading.value = true), 200);
+                },
+                onFinish: () => {
+                    clearTimeout(slow);
+                    loading.value = false;
+                },
             },
         );
     }
@@ -166,7 +194,7 @@ export function useDataTable<TRow extends DataTableRow>(
         getRowId: (row: TRow) => String(row[meta.value.row_key]),
         rowCount: computed(() => meta.value.total),
         // A ref inside a plain object: components read it reactively, without a new options object.
-        meta: { server: meta, resetFilters },
+        meta: { server: meta, resetFilters, loading },
         manualPagination: true,
         manualSorting: true,
         manualFiltering: true,
@@ -223,10 +251,11 @@ export function useDataTable<TRow extends DataTableRow>(
         },
         onColumnVisibilityChange: (updater: Updater<ColumnVisibilityState>) => {
             columnVisibility.value = resolve(updater, columnVisibility.value);
+            storage()?.setItem(storageKey, writeHidden(columnVisibility.value));
         },
     });
 
-    return { table, meta, resetFilters };
+    return { table, meta, resetFilters, loading };
 }
 
 function resolve<T>(updater: Updater<T>, previous: T): T {
@@ -274,4 +303,13 @@ function typing(
             );
         })
     );
+}
+
+// The browser's localStorage; none on the server, and none when the browser refuses it.
+function storage(): Storage | undefined {
+    try {
+        return typeof localStorage === 'undefined' ? undefined : localStorage;
+    } catch {
+        return undefined;
+    }
 }
