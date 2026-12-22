@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
     queryFromState,
+    rangeFromInputs,
+    rangeLabel,
     addSort,
     facetChoices,
     filterFromChoices,
@@ -466,5 +468,24 @@ describe('the faceted filter', () => {
         }
 
         expect(selectedChoices(status, undefined)).toEqual([]);
+    });
+});
+
+describe('the number range filter', () => {
+    it('reads its two inputs as a range, a bound left empty as open', () => {
+        expect(rangeFromInputs('10', '50')).toEqual([10, 50]);
+        expect(rangeFromInputs('10', '')).toEqual([10, null]);
+        expect(rangeFromInputs('', '50')).toEqual([null, 50]);
+        expect(rangeFromInputs(' 1.5 ', '-2')).toEqual([-2, 1.5]);
+        expect(rangeFromInputs('', '')).toBeNull();
+        expect(rangeFromInputs('abc', '1e400')).toBeNull();
+        expect(rangeFromInputs('0', '')).toEqual([0, null]);
+    });
+
+    it('labels a range by its bounds', () => {
+        expect(rangeLabel([10, 50], 'en-US')).toBe('10 – 50');
+        expect(rangeLabel([1250.5, null], 'en-US')).toBe('≥ 1,250.5');
+        expect(rangeLabel([null, 0], 'en-US')).toBe('≤ 0');
+        expect(rangeLabel([null, null], 'en-US')).toBe('');
     });
 });

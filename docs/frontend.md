@@ -8,7 +8,7 @@ The kit's Vue files are copied onto an app made from the Laravel Vue starter kit
 
 ```bash
 pnpm add @tanstack/vue-table
-pnpm dlx shadcn-vue@latest add table popover command
+pnpm dlx shadcn-vue@latest add table popover command slider
 ```
 
 When the shadcn-vue CLI asks to overwrite a component the app already has (button, dialog…), answer no: the kit uses the app's own components, whatever their style.
@@ -48,6 +48,7 @@ To look at it: `bin/demo serve`, log in as `test@example.com` / `password` and o
 | `components/data-table/DataTableSearch.vue` | The global search (`search`) |
 | `components/data-table/DataTableTextFilter.vue` | The text filter of one column (`filter[col]`) |
 | `components/data-table/DataTableFacetedFilter.vue` | The checkbox filter of an option or boolean column, with facet counts |
+| `components/data-table/DataTableRangeFilter.vue` | The min/max filter of a number column, with a slider between its facet bounds |
 | `components/data-table/DataTableSortMenu.vue` | The list of sorts: add, change column or direction, remove, reset |
 
 How the composable behaves:
@@ -78,6 +79,7 @@ const { table } = useDataTable(() => props.products, { only: ['products'] });
             <DataTableSearch :table="table" placeholder="Search products…" />
             <DataTableTextFilter :table="table" column="sku" placeholder="Filter SKU…" />
             <DataTableFacetedFilter :table="table" column="status" />
+            <DataTableRangeFilter :table="table" column="price" />
             <template #actions>
                 <DataTableSortMenu :table="table" />
             </template>
@@ -95,6 +97,7 @@ const { table } = useDataTable(() => props.products, { only: ['products'] });
 - Search and text filters wait 300 ms after the last key and visit at once when cleared. Reset (shown with a search or a filter) clears both in one visit: `resetFilters()`, returned by the composable and in `table.options.meta`.
 - `DataTableFacetedFilter` (props `column` and an optional `title`) lists an option column's options in declared order, or Yes and No for a boolean, with each count from `meta.facets` when the column is `->faceted()`. "No value" (`[empty]=true`) shows when its facet counts rows, or while it is selected. Each check visits at once; options are sent in declared order.
 - A boolean's checks map onto its filter: Yes `true`, No `false`, Yes + No `[empty]=false` (rows with a value), Yes + No value `true` with `[empty]=true`, all three no filter.
+- `DataTableRangeFilter` (props `column` and an optional `title`) takes a number column's Min and Max (`[gte]`/`[lte]`); a bound left empty is open, and reversed bounds swap. With `->faceted()` its facet's `{min, max}` become the inputs' hints and the ends of a slider; without it, only the inputs show. Typing waits like a text filter; the slider writes once, on release. An `[empty]` from the URL is kept; there is no control for it, since range facets do not count the rows without a value.
 - The sort menu adds the first sortable column not in use, at the end, up to `meta.max_sorts`. It does not reorder: remove and add again. Its rows are keyed by position, so changing a row's column keeps the menu open.
 - The components read the server's meta from `table.options.meta.server`, which the composable fills: they only need `table`.
 - The UI texts are fixed English inside the components, for now.

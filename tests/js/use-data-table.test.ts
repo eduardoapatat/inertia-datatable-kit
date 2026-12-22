@@ -264,6 +264,36 @@ describe('useDataTable', () => {
         expect(inertia.get).toHaveBeenCalledOnce();
     });
 
+    it('waits on a number range while it is typed, and drops it at once', () => {
+        const { table } = useDataTable(
+            () => resource({ filters: [{ id: 'price', value: [10, null] }] }),
+            { only: ['products'] },
+        );
+
+        table.getColumn('price')?.setFilterValue({ value: [10, 5] });
+        table.getColumn('price')?.setFilterValue({ value: [10, 50] });
+        expect(inertia.get).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(300);
+        expect(inertia.get).toHaveBeenCalledOnce();
+        expect(inertia.get).toHaveBeenLastCalledWith(
+            '/products?filter[price][gte]=10&filter[price][lte]=50',
+            {},
+            visit,
+        );
+
+        table.getColumn('price')?.setFilterValue(undefined);
+        expect(inertia.get).toHaveBeenCalledTimes(2);
+        expect(inertia.get).toHaveBeenLastCalledWith('/products', {}, visit);
+
+        // A range without bounds is no range: it visits at once too.
+        table.getColumn('price')?.setFilterValue({ value: [5, null] });
+        vi.advanceTimersByTime(300);
+        table.getColumn('price')?.setFilterValue({ value: [null, null] });
+        expect(inertia.get).toHaveBeenCalledTimes(4);
+        expect(inertia.get).toHaveBeenLastCalledWith('/products', {}, visit);
+    });
+
     it('hides columns without a visit', async () => {
         const { table } = useDataTable(() => resource(), {
             only: ['products'],

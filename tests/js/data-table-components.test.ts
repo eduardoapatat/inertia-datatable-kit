@@ -13,6 +13,7 @@ import { defineComponent, h, nextTick } from 'vue';
 import DataTable from '@/components/data-table/DataTable.vue';
 import DataTableColumnHeader from '@/components/data-table/DataTableColumnHeader.vue';
 import DataTableFacetedFilter from '@/components/data-table/DataTableFacetedFilter.vue';
+import DataTableRangeFilter from '@/components/data-table/DataTableRangeFilter.vue';
 import DataTableSearch from '@/components/data-table/DataTableSearch.vue';
 import DataTableSortMenu from '@/components/data-table/DataTableSortMenu.vue';
 import DataTableTextFilter from '@/components/data-table/DataTableTextFilter.vue';
@@ -1117,6 +1118,175 @@ describe('DataTableFacetedFilter', () => {
         warn.mockClear();
         filter(resource(), 'status');
         expect(warn.mock.calls[0][0]).toContain('"status" is not filterable');
+        warn.mockRestore();
+    });
+});
+
+describe('DataTableRangeFilter', () => {
+    // Price filterable and faceted; released_on filterable.
+    function products(meta: Partial<DataTableResource['meta']> = {}) {
+        const filterable = resource({
+            facets: { price: { min: 3.5, max: 2499 } },
+            ...meta,
+        });
+
+        filterable.meta.columns = filterable.meta.columns.map((column) =>
+            ['price', 'released_on'].includes(column.id)
+                ? { ...column, filterable: true }
+                : column,
+        );
+
+        return filterable;
+    }
+
+    function filter(products: DataTableResource, column: string) {
+        const Page = defineComponent({
+            setup() {
+                const { table } = useDataTable(() => products, {
+                    only: ['products'],
+                });
+
+                return () => h(DataTableRangeFilter, { table, column });
+            },
+        });
+
+        return mount(Page, { attachTo: document.body });
+    }
+
+    const input = (label: string) =>
+        document.querySelector<HTMLInputElement>(
+            `input[aria-label="${label}"]`,
+        )!;
+
+    async function open(wrapper: ReturnType<typeof mount>) {
+        await wrapper
+            .find('[data-slot=data-table-range-filter]')
+            .trigger('click');
+        await vi.waitFor(() => expect(input('Min')).not.toBeNull());
+    }
+
+    async function type(label: string, value: string) {
+        const field = input(label);
+
+        field.value = value;
+        field.dispatchEvent(new Event('input'));
+        await nextTick();
+    }
+
+    const urls = () => inertia.get.mock.calls.map(([url]) => url);
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('shows the label, and the range once it filters', () => {
+        expect(
+            filter(products(), 'price')
+                .find('[data-slot=data-table-range-filter]')
+                .text(),
+        ).toBe('Price');
+        expect(
+            filter(
+                products({ filters: [{ id: 'price', value: [10, null] }] }),
+                'price',
+            )
+                .find('[data-slot=data-table-range-filter]')
+                .text(),
+        ).toContain('≥ 10');
+    });
+
+    it('offers the facet bounds and a slider between them', async () => {
+        await open(filter(products(), 'price'));
+
+        expect(input('Min').placeholder).toBe('3.5');
+        expect(input('Max').placeholder).toBe('2499');
+        expect(document.querySelector('[data-slot=slider]')).not.toBeNull();
+    });
+
+    it('has no slider without a facet', async () => {
+        await open(filter(products({ facets: {} }), 'price'));
+
+        expect(input('Min').placeholder).toBe('');
+        expect(document.querySelector('[data-slot=slider]')).toBeNull();
+    });
+
+    it('filters once the typing stops', async () => {
+        const wrapper = filter(products(), 'price');
+
+        await open(wrapper);
+        vi.useFakeTimers();
+        await type('Min', '1');
+        await type('Min', '10');
+        expect(urls()).toEqual([]);
+
+        vi.advanceTimersByTime(300);
+        expect(urls()).toEqual(['/products?filter[price][gte]=10']);
+
+        await type('Max', '50');
+        vi.advanceTimersByTime(300);
+        expect(urls().at(-1)).toBe(
+            '/products?filter[price][gte]=10&filter[price][lte]=50',
+        );
+    });
+
+    it('keeps the rows without a value that the URL asked for', async () => {
+        const wrapper = filter(
+            products({
+                filters: [{ id: 'price', value: [10, null], empty: true }],
+            }),
+            'price',
+        );
+
+        await open(wrapper);
+        vi.useFakeTimers();
+        await type('Min', '20');
+        vi.advanceTimersByTime(300);
+
+        expect(urls()).toEqual([
+            '/products?filter[price][gte]=20&filter[price][empty]=true',
+        ]);
+    });
+
+    it('clears its filter from the popover or from the button', async () => {
+        const filtered = products({
+            filters: [{ id: 'price', value: [10, 50] }],
+        });
+        const wrapper = filter(filtered, 'price');
+
+        await wrapper
+            .find('[aria-label="Clear Price filter"]')
+            .trigger('click');
+        expect(urls()).toEqual(['/products']);
+
+        inertia.get.mockClear();
+        wrapper.unmount();
+        const again = filter(filtered, 'price');
+
+        await open(again);
+        Array.from(document.querySelectorAll('button'))
+            .find((button) => button.textContent?.trim() === 'Clear filter')!
+            .click();
+        await nextTick();
+
+        expect(urls()).toEqual(['/products']);
+    });
+
+    it('renders nothing and warns for a column it cannot filter', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        for (const column of ['released_on', 'nope']) {
+            expect(filter(products(), column).find('button').exists()).toBe(
+                false,
+            );
+        }
+
+        filter(resource(), 'price');
+
+        expect(warn.mock.calls.map(([message]) => message)).toEqual([
+            expect.stringContaining('"released_on" is not a number column'),
+            expect.stringContaining('"nope" is not a column of this table'),
+            expect.stringContaining('"price" is not filterable'),
+        ]);
         warn.mockRestore();
     });
 });

@@ -161,3 +161,23 @@ it('filters by options and booleans from their faceted filters', function () {
         ->assertQueryStringMissing('filter')
         ->assertNoJavaScriptErrors();
 });
+
+it('filters by a number range', function () {
+    Product::factory()->create(['name' => 'Alfa', 'price' => 50]);
+    Product::factory()->create(['name' => 'Beta', 'price' => 150]);
+    Product::factory()->create(['name' => 'Gamma', 'price' => 900]);
+
+    visit('/products')
+        ->click('[data-slot=data-table-range-filter]:has-text("Price")')
+        ->type('[aria-label="Min"]', '100')
+        ->type('[aria-label="Max"]', '500')
+        ->assertSee('Showing 1–1 of 1')
+        ->assertSee('Beta')
+        ->assertDontSee('Gamma')
+        ->assertQueryStringHas('filter')
+        ->assertSeeIn('[data-slot=data-table-range-filter]:has-text("Price")', '100 – 500')
+        ->click('Clear filter')
+        ->assertSee('Showing 1–3 of 3')
+        ->assertQueryStringMissing('filter')
+        ->assertNoJavaScriptErrors();
+});

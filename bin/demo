@@ -41,7 +41,7 @@ setup() {
     pnpm install --silent
     pnpm add --silent @tanstack/vue-table
     # Keep the starter kit's own components (button, dialog...) when one asks to overwrite them.
-    { yes n || true; } | pnpm dlx shadcn-vue@latest add table popover command --yes
+    { yes n || true; } | pnpm dlx shadcn-vue@latest add table popover command slider --yes
     composer require --dev --quiet pestphp/pest-plugin-browser
     # 1.66 exits when its stdin closes, and Pest starts it with stdin closed.
     pnpm add --silent --save-dev playwright@1.65.2

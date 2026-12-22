@@ -215,7 +215,7 @@ export function useDataTable<TRow extends DataTableRow>(
 
             const state = () => ({ ...current(), pagination: firstPage() });
 
-            if (typingText(before, next, meta.value.columns)) {
+            if (typing(before, next, meta.value.columns)) {
                 later(state);
             } else {
                 visit(state());
@@ -243,8 +243,8 @@ function hasPageSize(url: string, name?: string): boolean {
     );
 }
 
-/** Whether the change only writes into a text filter, which waits for the typing to stop. */
-function typingText(
+/** Whether the change only writes into a text filter or a number range, which wait for the typing to stop. */
+function typing(
     before: ColumnFiltersState,
     next: ColumnFiltersState,
     columns: DataTableColumn[],
@@ -263,10 +263,14 @@ function typingText(
                 | DataTableFilterState
                 | undefined;
 
+            // A number range is typed too, one digit at a time.
             return (
-                column.type === 'text' &&
-                typeof value?.value === 'string' &&
-                value.value.trim() !== ''
+                (column.type === 'text' &&
+                    typeof value?.value === 'string' &&
+                    value.value.trim() !== '') ||
+                (column.type === 'number' &&
+                    Array.isArray(value?.value) &&
+                    value.value.some((bound) => bound !== null))
             );
         })
     );

@@ -2,6 +2,7 @@
 import { Head } from '@inertiajs/vue3';
 import DataTable from '@/components/data-table/DataTable.vue';
 import DataTableFacetedFilter from '@/components/data-table/DataTableFacetedFilter.vue';
+import DataTableRangeFilter from '@/components/data-table/DataTableRangeFilter.vue';
 import DataTableSearch from '@/components/data-table/DataTableSearch.vue';
 import DataTableSortMenu from '@/components/data-table/DataTableSortMenu.vue';
 import DataTableTextFilter from '@/components/data-table/DataTableTextFilter.vue';
@@ -40,6 +41,8 @@ const currency = new Intl.NumberFormat(undefined, {
                 <DataTableFacetedFilter :table="table" column="status" />
                 <DataTableFacetedFilter :table="table" column="featured" />
                 <DataTableFacetedFilter :table="table" column="tags.name" />
+                <DataTableRangeFilter :table="table" column="price" />
+                <DataTableRangeFilter :table="table" column="stock" />
                 <template #actions>
                     <DataTableSortMenu :table="table" />
                 </template>

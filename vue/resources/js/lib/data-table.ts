@@ -370,3 +370,42 @@ export function filterFromChoices(
 
     return empty ? { value, empty: true } : { value };
 }
+
+/** A number filter's two inputs as a range: an empty or invalid one is an open bound. */
+export function rangeFromInputs(
+    min: string,
+    max: string,
+): DataTableRange<number> | null {
+    const bound = (text: string): number | null => {
+        const number = text.trim() === '' ? NaN : Number(text);
+
+        return Number.isFinite(number) ? number : null;
+    };
+    const from = bound(min);
+    const to = bound(max);
+
+    if (from === null && to === null) {
+        return null;
+    }
+
+    return from !== null && to !== null && from > to ? [to, from] : [from, to];
+}
+
+/** A number range as its filter button shows it: "10 – 50", "≥ 10" or "≤ 50". */
+export function rangeLabel(
+    range: DataTableRange<number>,
+    locale: string | undefined,
+): string {
+    const format = new Intl.NumberFormat(locale);
+    const [from, to] = range;
+
+    if (from !== null && to !== null) {
+        return `${format.format(from)} – ${format.format(to)}`;
+    }
+
+    if (from !== null) {
+        return `≥ ${format.format(from)}`;
+    }
+
+    return to !== null ? `≤ ${format.format(to)}` : '';
+}
