@@ -385,3 +385,14 @@ it('leaves the pagination clear of the selection bar on a small screen', functio
             JS)
         ->assertNoJavaScriptErrors();
 });
+
+it('shows a dash for a product without a price, and not for a free one', function () {
+    Product::factory()->create(['name' => 'Alfa', 'price' => null]);
+    Product::factory()->create(['name' => 'Beta', 'price' => 0]);
+
+    visit('/products')
+        ->assertSeeIn('[data-slot=table-row]:has-text("Alfa")', '—')
+        ->assertSeeIn('[data-slot=table-row]:has-text("Beta")', '$0.00')
+        ->assertDontSeeIn('[data-slot=table-row]:has-text("Beta")', '—')
+        ->assertNoJavaScriptErrors();
+});

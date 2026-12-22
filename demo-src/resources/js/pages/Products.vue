@@ -127,6 +127,7 @@ function destroy() {
                 <span v-if="typeof value === 'number'" class="tabular-nums">
                     {{ currency.format(value) }}
                 </span>
+                <span v-else class="text-muted-foreground">—</span>
             </template>
             <template #row-actions="{ row }">
                 <DropdownMenuItem as-child>

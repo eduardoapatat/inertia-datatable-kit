@@ -3,13 +3,13 @@
 A server-side data table for Laravel + Inertia, as files you copy into your app (like shadcn), not as a package. The server paginates, sorts, searches, filters and counts facets; the frontend, TanStack Table in manual mode, renders the state the server sends back and turns every change into an Inertia visit.
 
 - PHP ≥ 8.3, Laravel 12 and 13. The same results on SQLite, MySQL and Postgres.
-- Vue 3 on the Laravel Vue starter kit (shadcn-vue, Reka UI, Tailwind 4). React is planned.
+- Vue 3 on the Laravel Vue starter kit (Inertia 3, shadcn-vue, Reka UI, Tailwind 4). React is planned.
 - The state lives in the URL: `?page=2&sort=-price,name&search=desk&filter[status][]=active&filter[price][gte]=10`. A link gives the same rows to anyone.
 - Every value from the query string is validated; invalid input falls back to the default and never reaches SQL.
 
 ## Install
 
-From a clone of this repository, onto an app made from the Laravel Vue starter kit:
+From a clone of this repository, onto an app made from the Laravel Vue starter kit (`my-app` is its path):
 
 ```bash
 cp -r laravel/. my-app/
@@ -21,7 +21,17 @@ pnpm dlx shadcn-vue@latest add table popover command slider range-calendar
 
 When the shadcn-vue CLI asks to overwrite a component the app already has, answer no: the kit uses your components, whatever their style. Nothing is installed with composer.
 
-The files are yours from then on: change them as you like.
+What lands in your app:
+
+| Path | What it is |
+|---|---|
+| `app/DataTable/` | The backend: columns, filters, sorting, facets |
+| `config/datatable.php` | The defaults, such as the page sizes |
+| `resources/js/components/data-table/` | The Vue components |
+| `resources/js/composables/useDataTable.ts` | The table's state, and its visits |
+| `resources/js/lib/data-table*.ts`, `resources/js/types/data-table.ts` | Query string, formats and types |
+
+The files are yours from then on: change them as you like. Your own tables go in `app/Tables/`.
 
 ## A table
 
@@ -97,7 +107,54 @@ const { table } = useDataTable(() => props.products, { only: ['products'] });
 </template>
 ```
 
-You place each filter and name its column. A filter the server does not allow renders nothing and says why in the console. A column's cell or header can be replaced with a slot (`#cell-price`, `#header-price`).
+You place each filter and name its column. A filter the server does not allow renders nothing and says why in the console.
+
+## Your own cells and actions
+
+Everything below goes inside `<DataTable>`, as slots. Without them, the table has no actions and no checkboxes, and each cell is formatted by its column's type.
+
+**A cell**, with `#cell-<column>`. A cell without a value is blank by default; here it shows a dash:
+
+```vue
+<template #cell-price="{ value }">
+    <span v-if="typeof value === 'number'">{{ currency.format(value) }}</span>
+    <span v-else class="text-muted-foreground">—</span>
+</template>
+```
+
+A column of a relation needs the dynamic form: ``#[`cell-category.name`]``. Headers have a slot too: `#header-<column>`.
+
+**Actions of one row**, in a "⋯" menu at the end of the row. Each item can be a link or run something:
+
+```vue
+<template #row-actions="{ row }">
+    <DropdownMenuItem as-child>
+        <Link :href="`/products/${row.id}/edit`">Edit</Link>
+    </DropdownMenuItem>
+    <DropdownMenuItem variant="destructive" @select="askToDelete([row])">Delete</DropdownMenuItem>
+</template>
+```
+
+**Actions of several rows**. This slot adds the checkboxes, and a bar with your buttons that shows while rows are selected:
+
+```vue
+<template #selection-actions="{ rows, clear }">
+    <Button size="sm" variant="outline" @click="archive(rows, clear)">Archive</Button>
+    <Button size="sm" variant="destructive" @click="askToDelete(rows)">Delete</Button>
+</template>
+```
+
+```ts
+function archive(rows: DataTableRow[], clear: () => void) {
+    router.patch(
+        '/products/archive',
+        { ids: rows.map((row) => row.id as number) },
+        { preserveScroll: true, onSuccess: clear },
+    );
+}
+```
+
+`clear` unselects the rows; the ones that leave the page are unselected on their own. The routes are yours: validate the ids and authorize each row there, since hiding a button protects nothing. `demo-src/` has a full example with a confirmation dialog.
 
 ## What it includes
 
