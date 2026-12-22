@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
     queryFromState,
+    addSort,
     queryString,
+    removeSort,
     sortBy,
     stateFromMeta,
+    updateSort,
     withTableQuery,
 } from '@/lib/data-table';
 import type { DataTableColumn, DataTableMeta } from '@/types/data-table';
@@ -257,5 +260,50 @@ describe('sorting from a header', () => {
         expect(sortBy([name, price], 'price', true)).toEqual([name]);
         expect(sortBy([name, price], 'name', false)).toEqual([price]);
         expect(sortBy([price], 'price', true)).toEqual([]);
+    });
+});
+
+describe('the sort menu', () => {
+    const sortable = ['name', 'price', 'stock'];
+    const name = { id: 'name', desc: false };
+    const price = { id: 'price', desc: true };
+
+    it('adds the first sortable column not in use, ascending, at the end', () => {
+        expect(addSort([], sortable, 3)).toEqual([name]);
+        expect(addSort([name], sortable, 3)).toEqual([
+            name,
+            { id: 'price', desc: false },
+        ]);
+        expect(addSort([price], sortable, 3)).toEqual([price, name]);
+    });
+
+    it('adds nothing at the limit or without columns left', () => {
+        expect(addSort([name, price], sortable, 2)).toEqual([name, price]);
+        expect(
+            addSort([name, price, { id: 'stock', desc: false }], sortable, 5),
+        ).toHaveLength(3);
+        expect(addSort([], [], 3)).toEqual([]);
+    });
+
+    it('changes a sort in its place', () => {
+        expect(updateSort([name, price], 'name', { desc: true })).toEqual([
+            { id: 'name', desc: true },
+            price,
+        ]);
+        expect(updateSort([name, price], 'price', { id: 'stock' })).toEqual([
+            name,
+            { id: 'stock', desc: true },
+        ]);
+    });
+
+    it('never leaves a column twice', () => {
+        expect(updateSort([name, price], 'price', { id: 'name' })).toEqual([
+            { id: 'name', desc: true },
+        ]);
+    });
+
+    it('removes one sort', () => {
+        expect(removeSort([name, price], 'name')).toEqual([price]);
+        expect(removeSort([name], 'stock')).toEqual([name]);
     });
 });

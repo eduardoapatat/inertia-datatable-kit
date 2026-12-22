@@ -1,10 +1,21 @@
 // @vitest-environment happy-dom
 import type { VueTable } from '@tanstack/vue-table';
-import { mount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 import { defineComponent, h, nextTick } from 'vue';
 import DataTable from '@/components/data-table/DataTable.vue';
 import DataTableColumnHeader from '@/components/data-table/DataTableColumnHeader.vue';
+import DataTableSearch from '@/components/data-table/DataTableSearch.vue';
+import DataTableSortMenu from '@/components/data-table/DataTableSortMenu.vue';
+import DataTableTextFilter from '@/components/data-table/DataTableTextFilter.vue';
+import DataTableToolbar from '@/components/data-table/DataTableToolbar.vue';
 import { useDataTable } from '@/composables/useDataTable';
 import type { DataTableFeatures } from '@/composables/useDataTable';
 import type { DataTableResource, DataTableRow } from '@/types/data-table';
@@ -134,6 +145,9 @@ function render(
 
 const texts = (wrapper: ReturnType<typeof mount>, selector: string) =>
     wrapper.findAll(selector).map((node) => node.text());
+
+// Each test's components go away with it: a menu left open would catch the next test's clicks.
+enableAutoUnmount(afterEach);
 
 beforeEach(() => {
     inertia.get.mockClear();
@@ -467,5 +481,381 @@ describe('DataTableColumnHeader', () => {
         await choose(wrapper, 'Cost', 'Desc');
 
         expect(inertia.get.mock.calls[0][0]).toBe('/products?sort=-price');
+    });
+});
+
+describe('DataTableToolbar', () => {
+    type Table = VueTable<DataTableFeatures, DataTableRow>;
+
+    // Name searchable and filterable; the other columns neither.
+    function filterable(meta: Partial<DataTableResource['meta']> = {}) {
+        const products = resource(meta);
+
+        products.meta.columns = products.meta.columns.map((column) =>
+            column.id === 'name'
+                ? { ...column, searchable: true, filterable: true }
+                : column,
+        );
+
+        return products;
+    }
+
+    function toolbar(
+        products: DataTableResource,
+        children: (table: Table) => unknown[],
+        actions?: () => unknown,
+    ) {
+        const Page = defineComponent({
+            setup() {
+                const { table } = useDataTable(() => products, {
+                    only: ['products'],
+                });
+
+                return () =>
+                    h(DataTable, { table }, () =>
+                        h(
+                            DataTableToolbar,
+                            { table },
+                            {
+                                default: () => children(table),
+                                ...(actions ? { actions } : {}),
+                            },
+                        ),
+                    );
+            },
+        });
+
+        return mount(Page, { attachTo: document.body });
+    }
+
+    const search = (table: Table) =>
+        h(DataTableSearch, { table, placeholder: 'Search products…' });
+    const nameFilter = (table: Table) =>
+        h(DataTableTextFilter, {
+            table,
+            column: 'name',
+            placeholder: 'Filter names…',
+        });
+    const reset = (wrapper: ReturnType<typeof mount>) =>
+        wrapper.find('button[aria-label="Reset filters"]');
+
+    let warn: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        warn.mockRestore();
+    });
+
+    it('searches after the typing stops and clears at once', async () => {
+        const wrapper = toolbar(filterable({ search: 'mesa' }), (table) => [
+            search(table),
+        ]);
+        const input = wrapper.find('input[aria-label="Search products…"]');
+
+        expect((input.element as HTMLInputElement).value).toBe('mesa');
+
+        await input.setValue('me');
+        expect(inertia.get).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(300);
+        expect(inertia.get.mock.calls[0][0]).toBe('/products?search=me');
+
+        await input.setValue('');
+        expect(inertia.get.mock.calls[1][0]).toBe('/products');
+    });
+
+    it('filters one column by its text', async () => {
+        const wrapper = toolbar(
+            filterable({ filters: [{ id: 'name', value: 'roble' }] }),
+            (table) => [nameFilter(table)],
+        );
+        const input = wrapper.find('input[aria-label="Filter names…"]');
+
+        expect((input.element as HTMLInputElement).value).toBe('roble');
+
+        await input.setValue('mesa');
+        vi.advanceTimersByTime(300);
+        expect(inertia.get.mock.calls[0][0]).toBe(
+            '/products?filter[name]=mesa',
+        );
+
+        await input.setValue(' ');
+        expect(inertia.get.mock.calls[1][0]).toBe('/products');
+    });
+
+    it('renders nothing and warns for a column the server does not let filter', () => {
+        const wrapper = toolbar(filterable(), (table) => [
+            h(DataTableTextFilter, { table, column: 'category.name' }),
+            h(DataTableTextFilter, { table, column: 'status' }),
+            h(DataTableTextFilter, { table, column: 'nope' }),
+        ]);
+
+        expect(
+            wrapper.find('[data-slot=data-table-toolbar] input').exists(),
+        ).toBe(false);
+        expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
+            expect.stringContaining('"category.name" is not filterable'),
+            expect.stringContaining('"status" is not a text column'),
+            expect.stringContaining('"nope" is not a column of this table'),
+        ]);
+    });
+
+    it('renders no search and warns without searchable columns', () => {
+        const wrapper = toolbar(resource(), (table) => [search(table)]);
+
+        expect(wrapper.find('input').exists()).toBe(false);
+        expect(String(warn.mock.calls[0]?.[0])).toContain(
+            'no searchable column',
+        );
+    });
+
+    it('offers a reset only with a search or a filter, in one visit', async () => {
+        expect(
+            reset(toolbar(filterable(), (table) => [search(table)])).exists(),
+        ).toBe(false);
+
+        const wrapper = toolbar(
+            filterable({
+                search: 'mesa',
+                filters: [{ id: 'name', value: 'roble' }],
+                current_page: 2,
+            }),
+            (table) => [search(table), nameFilter(table)],
+        );
+
+        await reset(wrapper).trigger('click');
+        vi.runAllTimers();
+
+        expect(inertia.get).toHaveBeenCalledTimes(1);
+        expect(inertia.get.mock.calls[0][0]).toBe('/products');
+    });
+
+    it('puts the filters on the left and the actions on the right', () => {
+        const wrapper = toolbar(
+            filterable(),
+            (table) => [search(table)],
+            () => h('button', { id: 'action' }, 'Act'),
+        );
+        const [left, right] = wrapper
+            .find('[data-slot=data-table-toolbar]')
+            .findAll(':scope > div');
+
+        expect(left.find('input[aria-label="Search products…"]').exists()).toBe(
+            true,
+        );
+        expect(right.find('#action').exists()).toBe(true);
+    });
+});
+
+describe('DataTableSortMenu', () => {
+    // Name, price and released sortable.
+    function products(meta: Partial<DataTableResource['meta']> = {}) {
+        const resourceWithSorts = resource(meta);
+
+        resourceWithSorts.meta.columns = resourceWithSorts.meta.columns.map(
+            (column) =>
+                ['name', 'price', 'released_on'].includes(column.id)
+                    ? { ...column, sortable: true }
+                    : column,
+        );
+
+        return resourceWithSorts;
+    }
+
+    function menu(resourceWithSorts: DataTableResource) {
+        const Page = defineComponent({
+            setup() {
+                const { table } = useDataTable(() => resourceWithSorts, {
+                    only: ['products'],
+                });
+
+                return () => h(DataTableSortMenu, { table });
+            },
+        });
+
+        return mount(Page, { attachTo: document.body });
+    }
+
+    const body = (selector: string) =>
+        Array.from(document.querySelectorAll<HTMLElement>(selector));
+
+    // Reka's popover renders its content a moment after the click.
+    async function open(wrapper: ReturnType<typeof mount>) {
+        await wrapper.find('button[aria-label="Sort"]').trigger('click');
+        await vi.waitFor(() =>
+            expect(
+                document.querySelector('[data-slot=popover-content]'),
+            ).not.toBeNull(),
+        );
+    }
+
+    const rows = () =>
+        body('[data-slot=data-table-sort-item]').map((row) => [
+            row
+                .querySelector('[data-slot=data-table-sort-column]')
+                ?.textContent?.trim(),
+            row
+                .querySelector('[data-slot=select-trigger]')
+                ?.textContent?.trim(),
+        ]);
+
+    it('counts the sorts on its trigger', () => {
+        expect(menu(products()).find('[data-slot=badge]').exists()).toBe(false);
+        expect(
+            menu(
+                products({
+                    sort: [
+                        { id: 'price', desc: true },
+                        { id: 'name', desc: false },
+                    ],
+                }),
+            )
+                .find('[data-slot=badge]')
+                .text(),
+        ).toBe('2');
+    });
+
+    it('lists each sort with its column and direction', async () => {
+        const wrapper = menu(
+            products({
+                sort: [
+                    { id: 'price', desc: true },
+                    { id: 'name', desc: false },
+                ],
+            }),
+        );
+
+        await open(wrapper);
+
+        expect(document.body.textContent).toContain('Sort by');
+        expect(rows()).toEqual([
+            ['Price', 'Desc'],
+            ['Name', 'Asc'],
+        ]);
+    });
+
+    it('says when there is no sort', async () => {
+        await open(menu(products()));
+
+        expect(document.body.textContent).toContain('No sorting applied');
+        expect(
+            body('button').some(
+                (button) => button.textContent?.trim() === 'Reset sorting',
+            ),
+        ).toBe(false);
+    });
+
+    it('adds a sort at the end, and stops at max_sorts', async () => {
+        const wrapper = menu(products({ sort: [{ id: 'price', desc: true }] }));
+
+        await open(wrapper);
+        body('button')
+            .find((button) => button.textContent?.trim() === 'Add sort')!
+            .click();
+        await nextTick();
+
+        expect(inertia.get.mock.calls[0][0]).toBe('/products?sort=-price,name');
+
+        wrapper.unmount();
+        const full = menu(
+            products({
+                max_sorts: 2,
+                sort: [
+                    { id: 'price', desc: true },
+                    { id: 'name', desc: false },
+                ],
+            }),
+        );
+
+        await open(full);
+        expect(
+            body('button')
+                .find((button) => button.textContent?.trim() === 'Add sort')!
+                .hasAttribute('disabled'),
+        ).toBe(true);
+    });
+
+    it('changes the direction of a sort in its place', async () => {
+        const wrapper = menu(
+            products({
+                sort: [
+                    { id: 'price', desc: true },
+                    { id: 'name', desc: false },
+                ],
+            }),
+        );
+
+        await open(wrapper);
+        const [, nameDirection] = wrapper.findAllComponents({
+            name: 'SelectRoot',
+        });
+
+        nameDirection.vm.$emit('update:modelValue', 'desc');
+        await nextTick();
+
+        expect(inertia.get.mock.calls[0][0]).toBe(
+            '/products?sort=-price,-name',
+        );
+    });
+
+    it('changes the column of a sort to one not in use', async () => {
+        const wrapper = menu(
+            products({
+                sort: [
+                    { id: 'price', desc: true },
+                    { id: 'name', desc: false },
+                ],
+            }),
+        );
+
+        await open(wrapper);
+        body('[data-slot=data-table-sort-column]')[1].click();
+        await vi.waitFor(() =>
+            expect(
+                document.querySelector('[data-slot=command-item]'),
+            ).not.toBeNull(),
+        );
+
+        const choices = body('[data-slot=command-item]');
+
+        expect(choices.map((item) => item.textContent?.trim())).toEqual([
+            'Name',
+            'Released',
+        ]);
+
+        choices[1].click();
+        await nextTick();
+
+        expect(inertia.get.mock.calls[0][0]).toBe(
+            '/products?sort=-price,released_on',
+        );
+    });
+
+    it('removes one sort, or all of them', async () => {
+        const wrapper = menu(
+            products({
+                sort: [
+                    { id: 'price', desc: true },
+                    { id: 'name', desc: false },
+                ],
+            }),
+        );
+
+        await open(wrapper);
+        body('button[aria-label="Remove sort"]')[0].click();
+        await nextTick();
+        body('button')
+            .find((button) => button.textContent?.trim() === 'Reset sorting')!
+            .click();
+        await nextTick();
+
+        expect(inertia.get.mock.calls.map(([url]) => url)).toEqual([
+            '/products?sort=name',
+            '/products',
+        ]);
     });
 });

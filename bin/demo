@@ -56,10 +56,16 @@ setup() {
 fmt() {
     sync
     cd "$root"
-    mapfile -t files < <(cd "$root" && find vue tests/js -type f \( -name '*.ts' -o -name '*.vue' \) | sed -e 's|^vue/||')
-    (cd "$demo" && pnpm exec vp fmt "${files[@]}" >/dev/null)
-    for file in "${files[@]}"; do
-        cp "$demo/$file" "$root/$([[ $file == tests/* ]] && echo "$file" || echo "vue/$file")"
+    # Each source folder and the path it has in the demo: vue/ and demo-src/ copy onto the root.
+    local -A sources=([vue]="" [demo-src]="" [tests/js]="tests/js/")
+    local source file
+    for source in "${!sources[@]}"; do
+        mapfile -t files < <(cd "$root/$source" && find . -type f \( -name '*.ts' -o -name '*.vue' \) -not -path './vendor/*' | sed -e 's|^\./||')
+        [[ ${#files[@]} -eq 0 ]] && continue
+        (cd "$demo" && pnpm exec vp fmt "${files[@]/#/${sources[$source]}}" >/dev/null)
+        for file in "${files[@]}"; do
+            cp "$demo/${sources[$source]}$file" "$root/$source/$file"
+        done
     done
 }
 

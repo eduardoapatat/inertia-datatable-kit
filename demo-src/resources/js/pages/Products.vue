@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import DataTable from '@/components/data-table/DataTable.vue';
+import DataTableSearch from '@/components/data-table/DataTableSearch.vue';
+import DataTableSortMenu from '@/components/data-table/DataTableSortMenu.vue';
+import DataTableTextFilter from '@/components/data-table/DataTableTextFilter.vue';
+import DataTableToolbar from '@/components/data-table/DataTableToolbar.vue';
 import { useDataTable } from '@/composables/useDataTable';
 import type { DataTableResource } from '@/types/data-table';
 
@@ -22,6 +26,20 @@ const currency = new Intl.NumberFormat(undefined, {
     <Head title="Products" />
     <div class="p-4">
         <DataTable :table="table" aria-label="Products">
+            <DataTableToolbar :table="table">
+                <DataTableSearch
+                    :table="table"
+                    placeholder="Search products…"
+                />
+                <DataTableTextFilter
+                    :table="table"
+                    column="sku"
+                    placeholder="Filter SKU…"
+                />
+                <template #actions>
+                    <DataTableSortMenu :table="table" />
+                </template>
+            </DataTableToolbar>
             <template #cell-price="{ value }">
                 <span v-if="typeof value === 'number'" class="tabular-nums">
                     {{ currency.format(value) }}

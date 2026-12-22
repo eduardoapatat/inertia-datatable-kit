@@ -96,3 +96,46 @@ it('sorts from the headers, the last chosen first', function () {
         ->assertSeeIn($firstName, 'Beta')
         ->assertNoJavaScriptErrors();
 });
+
+it('searches, filters by a column and resets both', function () {
+    Product::factory()->create(['name' => 'Mesa de roble', 'sku' => 'MB-0001']);
+    Product::factory()->create(['name' => 'Mesa de pino', 'sku' => 'MB-0002']);
+    Product::factory()->create(['name' => 'Silla', 'sku' => 'SL-0001']);
+
+    visit('/products')
+        ->type('[aria-label="Search products…"]', 'mesa')
+        ->assertQueryStringHas('search', 'mesa')
+        ->assertSee('Showing 1–2 of 2')
+        ->assertDontSee('Silla')
+        ->type('[aria-label="Filter SKU…"]', '0002')
+        ->assertQueryStringHas('filter')
+        ->assertSee('Showing 1–1 of 1')
+        ->assertSee('Mesa de pino')
+        ->click('[aria-label="Reset filters"]')
+        ->assertSee('Showing 1–3 of 3')
+        ->assertQueryStringMissing('search')
+        ->assertQueryStringMissing('filter')
+        ->assertNoJavaScriptErrors();
+});
+
+it('builds a sort from the sort menu', function () {
+    Product::factory()->count(3)->create();
+
+    $page = visit('/products')
+        ->click('[aria-label="Sort"]')
+        ->assertSee('No sorting applied')
+        ->click('Add sort')
+        ->assertQueryStringHas('sort', 'name')
+        ->click('[aria-label="Direction of Name"]')
+        ->click('[role=option]:has-text("Desc")')
+        ->assertQueryStringHas('sort', '-name')
+        ->click('Add sort')
+        ->assertQueryStringHas('sort', '-name,sku')
+        ->click('[data-slot=data-table-sort-item]:nth-child(2) [data-slot=data-table-sort-column]')
+        ->click('[data-slot=command-item]:has-text("Price")')
+        ->assertQueryStringHas('sort', '-name,price')
+        ->click('[data-slot=data-table-sort-item]:first-child [aria-label="Remove sort"]')
+        ->assertQueryStringHas('sort', 'price')
+        ->assertSeeIn('[aria-label="Sort"]', '1')
+        ->assertNoJavaScriptErrors();
+});

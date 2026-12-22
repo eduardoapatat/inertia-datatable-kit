@@ -214,3 +214,51 @@ export function sortBy(
 
     return active ? others : [{ id, desc }, ...others];
 }
+
+/** Tells the developer, in development only, why a component of the table renders nothing. */
+export function warnDataTable(message: string): void {
+    if (import.meta.env.DEV) {
+        console.warn(`[DataTable] ${message}`);
+    }
+}
+
+/** The sort with the first sortable column not in use added at the end, ascending, up to max. */
+export function addSort(
+    sorting: DataTableSortItem[],
+    sortable: string[],
+    max: number,
+): DataTableSortItem[] {
+    const id = sortable.find((column) =>
+        sorting.every((item) => item.id !== column),
+    );
+
+    return id === undefined || sorting.length >= max
+        ? sorting
+        : [...sorting, { id, desc: false }];
+}
+
+/** The sort with one entry changed in its place; a column never appears twice. */
+export function updateSort(
+    sorting: DataTableSortItem[],
+    id: string,
+    changes: Partial<DataTableSortItem>,
+): DataTableSortItem[] {
+    const next = sorting.map((item) =>
+        item.id === id ? { ...item, ...changes } : item,
+    );
+    const target = changes.id ?? id;
+
+    return next.filter(
+        (item, index) =>
+            item.id !== target ||
+            index === sorting.findIndex((old) => old.id === id),
+    );
+}
+
+/** The sort without one column. */
+export function removeSort(
+    sorting: DataTableSortItem[],
+    id: string,
+): DataTableSortItem[] {
+    return sorting.filter((item) => item.id !== id);
+}

@@ -43,6 +43,11 @@ To look at it: `bin/demo serve`, log in as `test@example.com` / `password` and o
 | `components/data-table/DataTable.vue` | The table: headers, cells, the empty state and the pagination |
 | `components/data-table/DataTableCell.vue` | The default cell |
 | `components/data-table/DataTablePagination.vue` | Rows shown, rows per page (`meta.per_page_options`), page count and the four page buttons |
+| `components/data-table/DataTableColumnHeader.vue` | A sortable column's header: label, arrow and the Asc/Desc menu |
+| `components/data-table/DataTableToolbar.vue` | The row above the table: the filters the app places (left), Reset, and `#actions` (right) |
+| `components/data-table/DataTableSearch.vue` | The global search (`search`) |
+| `components/data-table/DataTableTextFilter.vue` | The text filter of one column (`filter[col]`) |
+| `components/data-table/DataTableSortMenu.vue` | The list of sorts: add, change column or direction, remove, reset |
 
 How the composable behaves:
 - Sorting, filtering, searching or changing the page size goes back to the first page.
@@ -68,6 +73,13 @@ const { table } = useDataTable(() => props.products, { only: ['products'] });
         <template #header-price="{ column }">…</template>
         <template #[`cell-category.name`]="{ value }">…</template>
         <template #empty>Nothing here yet.</template>
+        <DataTableToolbar :table="table">
+            <DataTableSearch :table="table" placeholder="Search products…" />
+            <DataTableTextFilter :table="table" column="sku" placeholder="Filter SKU…" />
+            <template #actions>
+                <DataTableSortMenu :table="table" />
+            </template>
+        </DataTableToolbar>
     </DataTable>
 </template>
 ```
@@ -77,6 +89,9 @@ const { table } = useDataTable(() => props.products, { only: ['products'] });
 - A `#header-<id>` slot can keep the menu with another label: `<DataTableColumnHeader :column="column" label="Cost" />`.
 - Query strings leave commas readable (`sort=-price,name`): a comma never splits a value, lists repeat their key.
 - The default slot goes above the table (the toolbar's place).
+- Nothing is generated per column: the app places each filter and names its column. A component checks with the table whether the server allows it (a searchable column for the search; a filterable text column for a text filter). If not, it renders nothing and warns in development (`[DataTable] …` in the console), with the reason.
+- Search and text filters wait 300 ms after the last key and visit at once when cleared. Reset (shown with a search or a filter) clears both in one visit: `resetFilters()`, returned by the composable and in `table.options.meta`.
+- The sort menu adds the first sortable column not in use, at the end, up to `meta.max_sorts`. It does not reorder: remove and add again. Its rows are keyed by position, so changing a row's column keeps the menu open.
 - The components read the server's meta from `table.options.meta.server`, which the composable fills: they only need `table`.
 - The UI texts are fixed English inside the components, for now.
 
@@ -119,4 +134,5 @@ The files follow the current starter kit (Laravel 13): Vite+ (`vp check` runs ox
 - `tests/js/` is not in the demo's `tsconfig`: `vue-tsc` does not check the tests, and the type-aware lint can read some of their types as `any`.
 - Reka's dropdown menu opens on `click` (its `Select` on `pointerdown`).
 - The look follows tablecn, which uses shadcn's `base-nova` style; the starter kit ships shadcn-vue `new-york`. The kit keeps the app's `ui/` components untouched and adjusts details in its own components (the header menu's check goes on the right, as in tablecn).
+- Reka's popover renders its content a moment after the click: in component tests wait for it (`vi.waitFor`), never with a fixed delay. Mount with `enableAutoUnmount(afterEach)`: an open menu left from one test catches the next one's clicks.
 - Every page but `Welcome` gets the starter kit's `AppLayout`, which reads the signed-in user: a page without `auth` breaks it.

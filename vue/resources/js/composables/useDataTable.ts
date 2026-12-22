@@ -51,6 +51,8 @@ declare module '@tanstack/vue-table' {
     interface TableMeta<TFeatures, TData> {
         /** The server's meta (page bounds, page size options), for the table's components. */
         server?: ComputedRef<DataTableMeta>;
+        /** Clears the search and every filter in one visit. */
+        resetFilters?: () => void;
     }
 }
 
@@ -150,6 +152,13 @@ export function useDataTable<TRow extends DataTableRow>(
 
     const firstPage = () => ({ ...pagination.value, pageIndex: 0 });
 
+    /** Clears the search and every filter in one visit (two resets would make two). */
+    function resetFilters() {
+        draftSearch.value = '';
+        draftFilters.value = [];
+        visit({ ...current(), pagination: firstPage() });
+    }
+
     const table = useTable({
         features: dataTableFeatures,
         columns,
@@ -157,7 +166,7 @@ export function useDataTable<TRow extends DataTableRow>(
         getRowId: (row: TRow) => String(row[meta.value.row_key]),
         rowCount: computed(() => meta.value.total),
         // A ref inside a plain object: components read it reactively, without a new options object.
-        meta: { server: meta },
+        meta: { server: meta, resetFilters },
         manualPagination: true,
         manualSorting: true,
         manualFiltering: true,
@@ -217,7 +226,7 @@ export function useDataTable<TRow extends DataTableRow>(
         },
     });
 
-    return { table, meta };
+    return { table, meta, resetFilters };
 }
 
 function resolve<T>(updater: Updater<T>, previous: T): T {

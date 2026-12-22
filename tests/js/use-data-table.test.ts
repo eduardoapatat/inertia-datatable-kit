@@ -303,4 +303,31 @@ describe('useDataTable', () => {
             { preserveState: true, preserveScroll: true, replace: true },
         );
     });
+
+    it('clears the search and every filter in one visit', () => {
+        inertia.url =
+            '/products?tab=2&page=2&sort=price&search=me&filter[status][]=draft';
+        const products = resource({
+            current_page: 2,
+            sort: [{ id: 'price', desc: false }],
+            search: 'me',
+            filters: [{ id: 'status', value: ['draft'] }],
+        });
+        const { table, resetFilters } = useDataTable(() => products, {
+            only: ['products'],
+        });
+
+        // A search still waiting for the typing to stop is dropped too.
+        table.setGlobalFilter('mesa');
+        resetFilters();
+        vi.runAllTimers();
+
+        expect(inertia.get).toHaveBeenCalledTimes(1);
+        expect(inertia.get).toHaveBeenCalledWith(
+            '/products?tab=2&sort=price',
+            {},
+            visit,
+        );
+        expect(table.options.meta?.resetFilters).toBe(resetFilters);
+    });
 });
