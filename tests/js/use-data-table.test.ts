@@ -1,0 +1,305 @@
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+import { nextTick, ref } from 'vue';
+import { useDataTable } from '@/composables/useDataTable';
+import type { DataTableResource } from '@/types/data-table';
+
+const inertia = vi.hoisted(() => ({
+    get: vi.fn(),
+    url: '/products',
+}));
+
+vi.mock('@inertiajs/vue3', () => ({
+    router: { get: inertia.get },
+    usePage: () => ({ url: inertia.url }),
+}));
+
+function resource(
+    meta: Partial<DataTableResource['meta']> = {},
+): DataTableResource {
+    return {
+        data: [
+            { id: 1, name: 'Mesa', 'category.name': 'Muebles', price: 100 },
+            { id: 2, name: 'Silla', 'category.name': null, price: 40 },
+        ],
+        links: { first: null, last: null, prev: null, next: null },
+        meta: {
+            current_page: 1,
+            last_page: 5,
+            per_page: 10,
+            total: 42,
+            from: 1,
+            to: 10,
+            path: 'http://localhost/products',
+            per_page_options: [10, 20],
+            sort: [],
+            filters: [],
+            search: '',
+            row_key: 'id',
+            columns: [
+                {
+                    id: 'name',
+                    type: 'text',
+                    label: 'Name',
+                    sortable: true,
+                    searchable: true,
+                    filterable: true,
+                },
+                {
+                    id: 'category.name',
+                    type: 'text',
+                    label: 'Category',
+                    sortable: false,
+                    searchable: false,
+                    filterable: false,
+                },
+                {
+                    id: 'price',
+                    type: 'number',
+                    label: 'Price',
+                    sortable: true,
+                    searchable: false,
+                    filterable: true,
+                },
+                {
+                    id: 'status',
+                    type: 'option',
+                    label: 'Status',
+                    sortable: false,
+                    searchable: false,
+                    filterable: true,
+                    options: [{ value: 'draft', label: 'Draft' }],
+                },
+            ],
+            facets: {},
+            ...meta,
+        },
+    };
+}
+
+const visit = {
+    preserveState: true,
+    preserveScroll: true,
+    replace: true,
+    only: ['products'],
+};
+
+beforeEach(() => {
+    vi.useFakeTimers();
+    inertia.get.mockClear();
+    inertia.url = '/products';
+});
+
+afterEach(() => {
+    vi.useRealTimers();
+});
+
+describe('useDataTable', () => {
+    it('builds the columns from meta and reads ids with dots', () => {
+        const { table } = useDataTable(() => resource(), {
+            only: ['products'],
+        });
+
+        expect(table.getAllLeafColumns().map((column) => column.id)).toEqual([
+            'name',
+            'category.name',
+            'price',
+            'status',
+        ]);
+        expect(table.getRowModel().rows[0].getValue('category.name')).toBe(
+            'Muebles',
+        );
+        expect(table.getColumn('category.name')?.getCanSort()).toBe(false);
+        expect(table.getColumn('price')?.getCanSort()).toBe(true);
+        expect(table.getColumn('category.name')?.getCanFilter()).toBe(false);
+    });
+
+    it('takes its state from meta', () => {
+        const { table } = useDataTable(
+            () =>
+                resource({
+                    current_page: 3,
+                    sort: [{ id: 'price', desc: true }],
+                    filters: [{ id: 'status', value: ['draft'] }],
+                    search: 'me',
+                }),
+            { only: ['products'] },
+        );
+
+        expect(table.atoms.pagination.get()).toEqual({
+            pageIndex: 2,
+            pageSize: 10,
+        });
+        expect(table.atoms.sorting.get()).toEqual([
+            { id: 'price', desc: true },
+        ]);
+        expect(table.getColumn('status')?.getFilterValue()).toEqual({
+            value: ['draft'],
+        });
+        expect(table.atoms.globalFilter.get()).toBe('me');
+        expect(table.getPageCount()).toBe(5);
+    });
+
+    it('sorts from the first page, keeping the other parameters', () => {
+        inertia.url = '/products?page=3&tab=2';
+        const { table } = useDataTable(() => resource({ current_page: 3 }), {
+            only: ['products'],
+        });
+
+        table.setSorting([{ id: 'price', desc: true }]);
+
+        expect(inertia.get).toHaveBeenCalledOnce();
+        expect(inertia.get).toHaveBeenCalledWith(
+            '/products?tab=2&sort=-price',
+            {},
+            visit,
+        );
+    });
+
+    it('changes page keeping the sort and filters', () => {
+        const { table } = useDataTable(
+            () =>
+                resource({
+                    sort: [{ id: 'price', desc: false }],
+                    filters: [{ id: 'status', value: ['draft'] }],
+                }),
+            { only: ['products'] },
+        );
+
+        table.setPageIndex(1);
+
+        expect(inertia.get).toHaveBeenCalledWith(
+            '/products?page=2&sort=price&filter[status][]=draft',
+            {},
+            visit,
+        );
+    });
+
+    it('keeps a chosen page size from then on, from the first page', () => {
+        const { table } = useDataTable(() => resource({ current_page: 3 }), {
+            only: ['products'],
+        });
+
+        table.setPageSize(20);
+
+        expect(inertia.get).toHaveBeenLastCalledWith(
+            '/products?per_page=20',
+            {},
+            visit,
+        );
+    });
+
+    it('keeps the page size the URL already had', () => {
+        inertia.url = '/products?per_page=10';
+        const { table } = useDataTable(() => resource(), {
+            only: ['products'],
+        });
+
+        table.setPageIndex(1);
+
+        expect(inertia.get).toHaveBeenCalledWith(
+            '/products?page=2&per_page=10',
+            {},
+            visit,
+        );
+    });
+
+    it('waits for the typing to stop before searching', async () => {
+        const { table } = useDataTable(() => resource({ current_page: 2 }), {
+            only: ['products'],
+        });
+
+        table.setGlobalFilter('m');
+        table.setGlobalFilter('me');
+        await nextTick();
+
+        expect(table.atoms.globalFilter.get()).toBe('me');
+        expect(inertia.get).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(300);
+
+        expect(inertia.get).toHaveBeenCalledOnce();
+        expect(inertia.get).toHaveBeenCalledWith(
+            '/products?search=me',
+            {},
+            visit,
+        );
+    });
+
+    it('clears the search at once', () => {
+        const { table } = useDataTable(() => resource({ search: 'me' }), {
+            only: ['products'],
+        });
+
+        table.setGlobalFilter('');
+
+        expect(inertia.get).toHaveBeenCalledWith('/products', {}, visit);
+    });
+
+    it('waits on text filters but not on the others', () => {
+        const { table } = useDataTable(() => resource(), {
+            only: ['products'],
+        });
+
+        table.getColumn('name')?.setFilterValue({ value: 'me' });
+        expect(inertia.get).not.toHaveBeenCalled();
+
+        table.getColumn('status')?.setFilterValue({ value: ['draft'] });
+        expect(inertia.get).toHaveBeenCalledOnce();
+        expect(inertia.get).toHaveBeenCalledWith(
+            '/products?filter[name]=me&filter[status][]=draft',
+            {},
+            visit,
+        );
+
+        vi.advanceTimersByTime(300);
+        expect(inertia.get).toHaveBeenCalledOnce();
+    });
+
+    it('hides columns without a visit', async () => {
+        const { table } = useDataTable(() => resource(), {
+            only: ['products'],
+        });
+
+        table.getColumn('price')?.toggleVisibility(false);
+        await nextTick();
+
+        expect(table.getColumn('price')?.getIsVisible()).toBe(false);
+        expect(inertia.get).not.toHaveBeenCalled();
+    });
+
+    it('follows the next response and drops what was typed', async () => {
+        const current = ref(resource());
+        const { table } = useDataTable(() => current.value, {
+            only: ['products'],
+        });
+
+        table.setGlobalFilter('me');
+        current.value = resource({ search: 'mesa' });
+        await nextTick();
+
+        expect(table.atoms.globalFilter.get()).toBe('mesa');
+        expect(table.getRowModel().rows).toHaveLength(2);
+    });
+
+    it('prefixes the parameters of a named table', () => {
+        inertia.url = '/products?page=4&inv_page=2';
+        const { table } = useDataTable(() => resource({ current_page: 2 }), {
+            name: 'inv',
+        });
+
+        table.setSorting([{ id: 'name', desc: false }]);
+
+        expect(inertia.get).toHaveBeenCalledWith(
+            '/products?page=4&inv_sort=name',
+            {},
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+    });
+});

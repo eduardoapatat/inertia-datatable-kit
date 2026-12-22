@@ -29,6 +29,7 @@ Guide for users of the kit: `docs/backend.md`; decisions, limits and time zones:
 - Response = Laravel's paginated resource (`data`, `links`, `meta`); the table adds `per_page_options`, `sort`, `filters`, `search`, `row_key`, `columns` and `facets` inside `meta` via `additional()`. No other top-level keys. `toArray()` (the Inertia prop) gives the same payload.
 - In the browser: `bin/demo serve` (seeds 500 products), log in as `test@example.com` / `password`, open `/products`.
 - Tables implement `Responsable`: tests hit real routes (`get('/products?page=2')`) and assert on the JSON the frontend receives.
+- `tests/php/Feature/FrontendContractTest.php` keeps `tests/js/fixtures/contract.json` (canonical query strings and the meta they get); the Vitest tests rebuild each query from its meta. After a contract change: `UPDATE_CONTRACT=1 composer test`. Format the kit's `.ts`/`.vue` with `bin/demo fmt`.
 - `tests/php/Feature/OracleTest.php` compares hundreds of seeded random query strings (valid and invalid) with an in-memory model of this contract, on every database; `HostileInputTest.php` sends NUL bytes, invalid UTF-8 and malformed shapes to every parameter. A change to the contract updates that model in the same change.
 - Default database is in-memory SQLite. MySQL and Postgres: set `DB_CONNECTION=mysql|pgsql` plus Testbench's `DB_*` variables.
 

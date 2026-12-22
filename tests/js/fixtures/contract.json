@@ -1,0 +1,3701 @@
+[
+    {
+        "case": "defaults",
+        "name": null,
+        "query": "",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "page",
+        "name": null,
+        "query": "page=2",
+        "meta": {
+            "current_page": 2,
+            "per_page": 10,
+            "sort": [],
+            "filters": [],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "page size",
+        "name": null,
+        "query": "per_page=20",
+        "meta": {
+            "current_page": 1,
+            "per_page": 20,
+            "sort": [],
+            "filters": [],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "sort",
+        "name": null,
+        "query": "sort=-price,name",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [
+                {
+                    "id": "price",
+                    "desc": true
+                },
+                {
+                    "id": "name",
+                    "desc": false
+                }
+            ],
+            "filters": [],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "search",
+        "name": null,
+        "query": "search=mesa roja",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [],
+            "search": "mesa roja",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "text",
+        "name": null,
+        "query": "filter[name]=mes",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [
+                {
+                    "id": "name",
+                    "value": "mes"
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "number range",
+        "name": null,
+        "query": "filter[price][gte]=10&filter[price][lte]=50.5",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [
+                {
+                    "id": "price",
+                    "value": [
+                        10,
+                        50.5
+                    ]
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "number lower bound",
+        "name": null,
+        "query": "filter[price][gte]=10",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [
+                {
+                    "id": "price",
+                    "value": [
+                        10,
+                        null
+                    ]
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "one number",
+        "name": null,
+        "query": "filter[price][gte]=30&filter[price][lte]=30",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [
+                {
+                    "id": "price",
+                    "value": [
+                        30,
+                        30
+                    ]
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "boolean",
+        "name": null,
+        "query": "filter[featured]=false",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [
+                {
+                    "id": "featured",
+                    "value": false
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "options",
+        "name": null,
+        "query": "filter[status][]=draft&filter[status][]=active",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [
+                {
+                    "id": "status",
+                    "value": [
+                        "draft",
+                        "active"
+                    ]
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "integer options",
+        "name": null,
+        "query": "filter[priority][]=1&filter[priority][]=3",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [
+                {
+                    "id": "priority",
+                    "value": [
+                        1,
+                        3
+                    ]
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "days",
+        "name": null,
+        "query": "filter[released_on][gte]=2026-12-01&filter[released_on][lte]=2026-12-15",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [
+                {
+                    "id": "released_on",
+                    "value": [
+                        "2026-12-01",
+                        "2026-12-15"
+                    ]
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "datetime days",
+        "name": null,
+        "query": "filter[published_at][lte]=2026-12-17",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [
+                {
+                    "id": "published_at",
+                    "value": [
+                        null,
+                        "2026-12-17"
+                    ]
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "empty",
+        "name": null,
+        "query": "filter[sku][empty]=true",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [
+                {
+                    "id": "sku",
+                    "value": null,
+                    "empty": true
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "not empty",
+        "name": null,
+        "query": "filter[category.name][empty]=false",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [
+                {
+                    "id": "category.name",
+                    "value": null,
+                    "empty": false
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "range or empty",
+        "name": null,
+        "query": "filter[price][gte]=100&filter[price][empty]=true",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [
+                {
+                    "id": "price",
+                    "value": [
+                        100,
+                        null
+                    ],
+                    "empty": true
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "options or empty",
+        "name": null,
+        "query": "filter[status][]=draft&filter[status][empty]=true",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [
+                {
+                    "id": "status",
+                    "value": [
+                        "draft"
+                    ],
+                    "empty": true
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "to-many options",
+        "name": null,
+        "query": "filter[tags.name][]=sale",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [],
+            "filters": [
+                {
+                    "id": "tags.name",
+                    "value": [
+                        "sale"
+                    ]
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "computed",
+        "name": null,
+        "query": "sort=tags_count&filter[tags_count][gte]=1",
+        "meta": {
+            "current_page": 1,
+            "per_page": 10,
+            "sort": [
+                {
+                    "id": "tags_count",
+                    "desc": false
+                }
+            ],
+            "filters": [
+                {
+                    "id": "tags_count",
+                    "value": [
+                        1,
+                        null
+                    ]
+                }
+            ],
+            "search": "",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "everything",
+        "name": null,
+        "query": "per_page=20&sort=-released_on&search=a&filter[featured]=true&filter[priority][]=2",
+        "meta": {
+            "current_page": 1,
+            "per_page": 20,
+            "sort": [
+                {
+                    "id": "released_on",
+                    "desc": true
+                }
+            ],
+            "filters": [
+                {
+                    "id": "featured",
+                    "value": true
+                },
+                {
+                    "id": "priority",
+                    "value": [
+                        2
+                    ]
+                }
+            ],
+            "search": "a",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    },
+    {
+        "case": "named table",
+        "name": "inv",
+        "query": "inv_per_page=20&inv_sort=-price&inv_search=a&inv_filter[price][empty]=false&inv_filter[status][]=active",
+        "meta": {
+            "current_page": 1,
+            "per_page": 20,
+            "sort": [
+                {
+                    "id": "price",
+                    "desc": true
+                }
+            ],
+            "filters": [
+                {
+                    "id": "price",
+                    "value": null,
+                    "empty": false
+                },
+                {
+                    "id": "status",
+                    "value": [
+                        "active"
+                    ]
+                }
+            ],
+            "search": "a",
+            "columns": [
+                {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "sku",
+                    "type": "text",
+                    "label": "Sku",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "price",
+                    "type": "number",
+                    "label": "Price",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "rating",
+                    "type": "number",
+                    "label": "Rating",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "featured",
+                    "type": "boolean",
+                    "label": "Featured",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "status",
+                    "type": "option",
+                    "label": "Status",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "draft",
+                            "label": "Draft"
+                        },
+                        {
+                            "value": "active",
+                            "label": "Active"
+                        },
+                        {
+                            "value": "archived",
+                            "label": "Archived"
+                        }
+                    ]
+                },
+                {
+                    "id": "priority",
+                    "type": "option",
+                    "label": "Priority",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": 1,
+                            "label": "High"
+                        },
+                        {
+                            "value": 2,
+                            "label": "Medium"
+                        },
+                        {
+                            "value": 3,
+                            "label": "Low"
+                        }
+                    ]
+                },
+                {
+                    "id": "released_on",
+                    "type": "date",
+                    "label": "Released On",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "published_at",
+                    "type": "datetime",
+                    "label": "Published At",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                },
+                {
+                    "id": "category.name",
+                    "type": "text",
+                    "label": "Category Name",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "tags.name",
+                    "type": "option",
+                    "label": "Tags Name",
+                    "sortable": false,
+                    "searchable": true,
+                    "filterable": true,
+                    "options": [
+                        {
+                            "value": "sale",
+                            "label": "Sale"
+                        },
+                        {
+                            "value": "eco",
+                            "label": "Eco"
+                        },
+                        {
+                            "value": "new",
+                            "label": "New"
+                        }
+                    ],
+                    "multiple": true
+                },
+                {
+                    "id": "tags_count",
+                    "type": "number",
+                    "label": "Tags Count",
+                    "sortable": true,
+                    "searchable": true,
+                    "filterable": true
+                },
+                {
+                    "id": "score",
+                    "type": "number",
+                    "label": "Score",
+                    "sortable": true,
+                    "searchable": false,
+                    "filterable": true
+                }
+            ]
+        }
+    }
+]

@@ -51,9 +51,22 @@ setup() {
     php artisan migrate:fresh --seed --quiet
 }
 
+# Formats the kit's own frontend files with the demo's formatter and copies them back.
+fmt() {
+    sync
+    cd "$root"
+    mapfile -t files < <(cd "$root" && find vue tests/js -type f \( -name '*.ts' -o -name '*.vue' \) | sed -e 's|^vue/||')
+    (cd "$demo" && pnpm exec vp fmt "${files[@]}" >/dev/null)
+    for file in "${files[@]}"; do
+        cp "$demo/$file" "$root/$([[ $file == tests/* ]] && echo "$file" || echo "vue/$file")"
+    done
+}
+
 check() {
     sync
     cd "$demo"
+    # The contract fixture is written by PHP; only the copy follows the demo's formatter.
+    pnpm exec vp fmt tests/js/fixtures >/dev/null
     # The app's own check (vp check, vue-tsc, Pint, PHPStan, its tests) runs over the copied kit too.
     pnpm exec vp build >/dev/null
     composer ci:check
@@ -70,10 +83,11 @@ serve() {
 case "${1:-}" in
     setup) setup ;;
     sync) sync ;;
+    fmt) fmt ;;
     check) check ;;
     serve) serve ;;
     *)
-        echo "usage: bin/demo setup|sync|check|serve" >&2
+        echo "usage: bin/demo setup|sync|fmt|check|serve" >&2
         exit 1
         ;;
 esac
