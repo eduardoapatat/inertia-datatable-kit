@@ -78,7 +78,8 @@ check() {
     pnpm exec vp build >/dev/null
     composer ci:check
     # A zone west of UTC: a date that moves a day fails.
-    TZ=America/Santiago pnpm exec vp test run --dir tests/js --passWithNoTests
+    # Vitest starts a Vite server, which Laravel's plugin refuses to do in CI without the flag.
+    LARAVEL_BYPASS_ENV_CHECK=1 TZ=America/Santiago pnpm exec vp test run --dir tests/js --passWithNoTests
 }
 
 serve() {
