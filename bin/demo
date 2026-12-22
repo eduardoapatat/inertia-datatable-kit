@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# The demo app: a Laravel Vue starter kit with the kit's files copied in, as a user would.
+# It lives in demo/ and is never committed; this script and demo-src/ rebuild it.
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+demo="$root/demo"
+
+require_demo() {
+    if [[ ! -d "$demo" ]]; then
+        echo "demo/ does not exist: run bin/demo setup first" >&2
+        exit 1
+    fi
+}
+
+sync() {
+    require_demo
+    cp -r "$root/laravel/." "$demo/"
+    cp -r "$root/vue/." "$demo/"
+    cp -r "$root/demo-src/." "$demo/"
+    mkdir -p "$demo/tests/js"
+    cp -r "$root/tests/js/." "$demo/tests/js/"
+    grep -q "demo.php" "$demo/routes/web.php" || echo "require __DIR__.'/demo.php';" >> "$demo/routes/web.php"
+}
+
+setup() {
+    if [[ -e "$demo" ]]; then
+        echo "demo/ already exists: delete it to set it up again" >&2
+        exit 1
+    fi
+    if ! php -m | grep -qx sockets; then
+        echo "Pest's browser tests need PHP's sockets extension: add extension=sockets to your php.ini" >&2
+        exit 1
+    fi
+
+    cd "$root"
+    laravel new demo --vue --pest --database=sqlite --no-boost --no-node
+
+    cd "$demo"
+    git init --quiet  # its own root: Vite+ skips what the kit's .gitignore ignores, demo/ included
+    pnpm install --silent
+    pnpm add --silent @tanstack/vue-table
+    # Keep the starter kit's own components (button, dialog...) when one asks to overwrite them.
+    { yes n || true; } | pnpm dlx shadcn-vue@latest add table popover command --yes
+    composer require --dev --quiet pestphp/pest-plugin-browser
+    # 1.66 exits when its stdin closes, and Pest starts it with stdin closed.
+    pnpm add --silent --save-dev playwright@1.65.2
+    pnpm exec playwright install chromium
+
+    sync
+    php artisan migrate:fresh --seed --quiet
+}
+
+check() {
+    sync
+    cd "$demo"
+    # The app's own check (vp check, vue-tsc, Pint, PHPStan, its tests) runs over the copied kit too.
+    pnpm exec vp build >/dev/null
+    composer ci:check
+    pnpm exec vp test run --dir tests/js --passWithNoTests
+}
+
+serve() {
+    sync
+    cd "$demo"
+    php artisan migrate:fresh --seed --quiet
+    composer run dev
+}
+
+case "${1:-}" in
+    setup) setup ;;
+    sync) sync ;;
+    check) check ;;
+    serve) serve ;;
+    *)
+        echo "usage: bin/demo setup|sync|check|serve" >&2
+        exit 1
+        ;;
+esac

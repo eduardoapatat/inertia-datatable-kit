@@ -28,7 +28,8 @@
         "ci:check": [
             "pint --test",
             "phpstan analyse --no-progress --memory-limit=1G",
-            "pest"
+            "pest",
+            "bin/demo check"
         ]
     },
     "config": {

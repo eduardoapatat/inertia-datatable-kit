@@ -4,7 +4,7 @@ Server-side DataTable for Laravel + Inertia, distributed as files to copy into a
 
 The original package (`eduardoapatat/laravel-inertia-datatable`) is the reference for behaviour, fixes and regression tests, but every feature is redesigned here stage by stage, not copied.
 
-Guide for users of the kit: `docs/backend.md`; decisions, limits and time zones: `docs/considerations.md`.
+Guide for users of the kit: `docs/backend.md`; decisions, limits and time zones: `docs/considerations.md`; frontend and demo: `docs/frontend.md`.
 
 ## Layout
 
@@ -12,11 +12,12 @@ Guide for users of the kit: `docs/backend.md`; decisions, limits and time zones:
 - An app's own tables extend `App\DataTable\DataTable` and live in `app/Tables/` (fixtures: `tests/php/Fixtures/Tables`).
 - `vue/`, `react/`: frontend files, also mirroring the destination (`resources/js/...`).
 - `tests/php/`: Pest + Testbench over `laravel/`. Fixtures in `tests/php/Fixtures` (namespace `Tests\Fixtures`). Never copied.
+- `demo/`: a Laravel Vue starter kit app with the kit copied in, never committed (`bin/demo setup` builds it). `demo-src/` holds what the demo adds (models, seeder, `ProductsTable`, pages, browser tests); `tests/js/` the Vitest tests. `bin/demo sync` copies `laravel/`, `vue/`, `demo-src/` and `tests/js/` into it.
 - `composer.json` is dev-only: it exists to test the kit, the app that copies the files does not install anything from it.
 
 ## Commands
 
-- `composer ci:check`: Pint (test), PHPStan level max and Pest. The single verification command.
+- `composer ci:check`: Pint (test), PHPStan level max and Pest, then `bin/demo check` (the demo's own `composer ci:check`: `vp check`, `vue-tsc`, Pint, PHPStan, Pest with browser tests; and Vitest). The single verification command; it needs `bin/demo setup` once.
 - `composer test`: Pest only.
 - MySQL and Postgres (`compose.yaml`, dev only): `docker compose up -d --wait`, then
   `env DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=33306 DB_DATABASE=testing DB_USERNAME=root DB_PASSWORD=password composer test`
@@ -26,6 +27,7 @@ Guide for users of the kit: `docs/backend.md`; decisions, limits and time zones:
 ## Verifying at runtime
 
 - Response = Laravel's paginated resource (`data`, `links`, `meta`); the table adds `per_page_options`, `sort`, `filters`, `search`, `row_key`, `columns` and `facets` inside `meta` via `additional()`. No other top-level keys. `toArray()` (the Inertia prop) gives the same payload.
+- In the browser: `bin/demo serve` (seeds 500 products), log in as `test@example.com` / `password`, open `/products`.
 - Tables implement `Responsable`: tests hit real routes (`get('/products?page=2')`) and assert on the JSON the frontend receives.
 - `tests/php/Feature/OracleTest.php` compares hundreds of seeded random query strings (valid and invalid) with an in-memory model of this contract, on every database; `HostileInputTest.php` sends NUL bytes, invalid UTF-8 and malformed shapes to every parameter. A change to the contract updates that model in the same change.
 - Default database is in-memory SQLite. MySQL and Postgres: set `DB_CONNECTION=mysql|pgsql` plus Testbench's `DB_*` variables.
