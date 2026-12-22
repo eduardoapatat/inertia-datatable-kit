@@ -1,0 +1,128 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# The parts of `composer ci:check`, in parallel, plus the versions and databases the kit supports.
+jobs:
+  static:
+    name: Pint and PHPStan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          coverage: none
+      - run: composer update --no-interaction --no-progress
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+  tests:
+    name: PHP ${{ matrix.php }}, Laravel ${{ matrix.laravel }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4', '8.5']
+        laravel: ['12', '13']
+        include:
+          - { laravel: '12', testbench: '^10.9' }
+          - { laravel: '13', testbench: '^11.4' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_sqlite
+          coverage: none
+      - run: composer update --no-interaction --no-progress --with "orchestra/testbench:${{ matrix.testbench }}"
+      - run: php -v && composer show laravel/framework | grep '^versions'
+      - run: composer test
+
+  databases:
+    name: ${{ matrix.database }}, PHP ${{ matrix.php }}, Laravel ${{ matrix.laravel }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [mysql, pgsql]
+        php: ['8.3', '8.5']
+        include:
+          - { php: '8.3', laravel: '12', testbench: '^10.9' }
+          - { php: '8.5', laravel: '13', testbench: '^11.4' }
+          - { database: mysql, port: 33306, username: root }
+          - { database: pgsql, port: 55432, username: postgres }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_${{ matrix.database }}
+          coverage: none
+      - run: docker compose up -d --wait ${{ matrix.database }}
+      - run: composer update --no-interaction --no-progress --with "orchestra/testbench:${{ matrix.testbench }}"
+      - run: php -v && composer show laravel/framework | grep '^versions'
+      - run: composer test
+        env:
+          DB_CONNECTION: ${{ matrix.database }}
+          DB_HOST: 127.0.0.1
+          DB_PORT: ${{ matrix.port }}
+          DB_DATABASE: testing
+          DB_USERNAME: ${{ matrix.username }}
+          DB_PASSWORD: password
+
+  # Built from the latest starter kit, as a user would: a change there can fail this job alone.
+  demo:
+    name: Demo app and Vue components
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          extensions: sockets, pdo_sqlite
+          coverage: none
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+      - name: Install the Laravel CLI
+        run: |
+          curl -fsSL https://laravel.com/install.sh | sh
+          echo "$HOME/.laravel/bin" >> "$GITHUB_PATH"
+      - run: bin/demo setup
+      - run: pnpm exec playwright install-deps chromium
+        working-directory: demo
+      - run: bin/demo check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser-screenshots
+          path: demo/tests/Browser/Screenshots
+          if-no-files-found: ignore
+          retention-days: 7

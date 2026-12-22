@@ -23,6 +23,7 @@ Guide for users of the kit: `docs/backend.md`; decisions, limits and time zones:
   `env DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=33306 DB_DATABASE=testing DB_USERNAME=root DB_PASSWORD=password composer test`
   or `env DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=55432 DB_DATABASE=testing DB_USERNAME=postgres DB_PASSWORD=password composer test`.
   Run both when touching anything that builds SQL: sorting and NULL handling differ per database.
+- CI: `.github/workflows/ci.yml` runs the parts of `ci:check` on every push to `main` and pull request: the kit's tests on PHP 8.3 to 8.5 with Laravel 12 and 13, also on MySQL and Postgres, and the demo built from the latest starter kit (a change there can fail the `demo` job alone).
 
 ## Verifying at runtime
 
