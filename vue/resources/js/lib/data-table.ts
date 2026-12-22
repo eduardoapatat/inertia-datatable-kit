@@ -162,10 +162,16 @@ function plain(value: number | string): string {
     });
 }
 
-/** Pairs as a query string, with the brackets left readable. */
+/**
+ * Pairs as a query string, with brackets and commas left readable (sort=-price,name). A comma
+ * never splits a value: lists repeat their key (filter[status][]=a,b is the one value "a,b").
+ */
 export function queryString(pairs: QueryPair[]): string {
     const encode = (text: string) =>
-        encodeURIComponent(text).replace(/%5B/g, '[').replace(/%5D/g, ']');
+        encodeURIComponent(text)
+            .replace(/%5B/g, '[')
+            .replace(/%5D/g, ']')
+            .replace(/%2C/g, ',');
 
     return pairs
         .map(([key, value]) => `${encode(key)}=${encode(value)}`)
@@ -192,4 +198,19 @@ export function withTableQuery(
     const query = queryString([...kept, ...pairs]);
 
     return query === '' ? path : `${path}?${query}`;
+}
+
+/**
+ * The sort after choosing a direction in a column's header: the column goes first, ahead of
+ * the earlier sorts, and choosing its active direction again removes it.
+ */
+export function sortBy(
+    sorting: DataTableSortItem[],
+    id: string,
+    desc: boolean,
+): DataTableSortItem[] {
+    const others = sorting.filter((item) => item.id !== id);
+    const active = sorting.some((item) => item.id === id && item.desc === desc);
+
+    return active ? others : [{ id, desc }, ...others];
 }

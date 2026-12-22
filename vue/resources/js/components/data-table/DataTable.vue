@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="TRow extends DataTableRow">
 import type { Column } from '@tanstack/vue-table';
 import DataTableCell from '@/components/data-table/DataTableCell.vue';
+import DataTableColumnHeader from '@/components/data-table/DataTableColumnHeader.vue';
 import DataTablePagination from '@/components/data-table/DataTablePagination.vue';
 import {
     Table,
@@ -16,7 +17,7 @@ import type {
 } from '@/composables/useDataTable';
 import type { DataTableRow } from '@/types/data-table';
 
-defineProps<{
+const { table } = defineProps<{
     table: ReturnType<typeof useDataTable<TRow>>['table'];
 }>();
 
@@ -25,6 +26,17 @@ function align(column: Column<DataTableFeatures, TRow, unknown>) {
     return column.columnDef.meta?.column?.type === 'number'
         ? 'text-right'
         : undefined;
+}
+
+// ARIA allows one sorted header at a time: the first sort's.
+function ariaSort(column: Column<DataTableFeatures, TRow, unknown>) {
+    const [first] = table.atoms.sorting.get();
+
+    if (first?.id !== column.id) {
+        return undefined;
+    }
+
+    return first.desc ? 'descending' : 'ascending';
 }
 </script>
 
@@ -46,16 +58,16 @@ function align(column: Column<DataTableFeatures, TRow, unknown>) {
                             :key="header.id"
                             :colspan="header.colSpan"
                             :class="align(header.column)"
+                            :aria-sort="ariaSort(header.column)"
                         >
                             <slot
                                 v-if="!header.isPlaceholder"
                                 :name="`header-${header.column.id}`"
                                 :column="header.column"
                             >
-                                {{
-                                    header.column.columnDef.meta?.column
-                                        ?.label ?? header.column.id
-                                }}
+                                <DataTableColumnHeader
+                                    :column="header.column"
+                                />
                             </slot>
                         </TableHead>
                     </TableRow>

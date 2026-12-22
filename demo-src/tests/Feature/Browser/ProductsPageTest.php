@@ -73,3 +73,26 @@ it('says when nothing matches', function () {
         ->assertSee('Page 1 of 1')
         ->assertNoJavaScriptErrors();
 });
+
+it('sorts from the headers, the last chosen first', function () {
+    Product::factory()->create(['name' => 'Alfa', 'price' => 10]);
+    Product::factory()->create(['name' => 'Beta', 'price' => 30]);
+    Product::factory()->create(['name' => 'Gamma', 'price' => 20]);
+
+    $firstName = '[data-slot=table-body] [data-slot=table-row]:first-child [data-slot=table-cell]:first-child';
+
+    visit('/products')
+        ->click('[data-slot=table-header] button[title="Price"]')
+        ->click('[data-slot=dropdown-menu-checkbox-item]:has-text("Desc")')
+        ->assertQueryStringHas('sort', '-price')
+        ->assertSeeIn($firstName, 'Beta')
+        ->click('[data-slot=table-header] button[title="Name"]')
+        ->click('[data-slot=dropdown-menu-checkbox-item]:has-text("Asc")')
+        ->assertQueryStringHas('sort', 'name,-price')
+        ->assertSeeIn($firstName, 'Alfa')
+        ->click('[data-slot=table-header] button[title="Name"]')
+        ->click('[data-slot=dropdown-menu-checkbox-item]:has-text("Asc")')
+        ->assertQueryStringHas('sort', '-price')
+        ->assertSeeIn($firstName, 'Beta')
+        ->assertNoJavaScriptErrors();
+});

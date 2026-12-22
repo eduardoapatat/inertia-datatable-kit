@@ -73,6 +73,9 @@ const { table } = useDataTable(() => props.products, { only: ['products'] });
 ```
 
 - A slot per column replaces the default cell (`#cell-<id>`: `value`, `row` as the server sent it, and the TanStack `column`) or header (`#header-<id>`). An id with a dot needs the dynamic form, ``#[`cell-category.name`]``: in `#cell-category.name` Vue would read `.name` as a modifier.
+- Sortable columns get `DataTableColumnHeader`: a button with the label and an arrow, and a menu with Asc and Desc. The column chosen last goes first in the sort, ahead of the earlier ones (`sort=name,-price`); choosing its active direction again removes it. The backend keeps the first `max_sorts` (3). `aria-sort` goes on the first sort's header only.
+- A `#header-<id>` slot can keep the menu with another label: `<DataTableColumnHeader :column="column" label="Cost" />`.
+- Query strings leave commas readable (`sort=-price,name`): a comma never splits a value, lists repeat their key.
 - The default slot goes above the table (the toolbar's place).
 - The components read the server's meta from `table.options.meta.server`, which the composable fills: they only need `table`.
 - The UI texts are fixed English inside the components, for now.
@@ -114,4 +117,6 @@ The files follow the current starter kit (Laravel 13): Vite+ (`vp check` runs ox
 - The browser tests load the built assets (`public/build`), not Vite's dev server: `bin/demo check` builds first; when running Pest alone, `pnpm exec vp build` before.
 - Reka's `Select` opens on `pointerdown`, not `click`, and renders its list in a portal on `<body>`: in component tests trigger `pointerdown` and query `document`.
 - `tests/js/` is not in the demo's `tsconfig`: `vue-tsc` does not check the tests, and the type-aware lint can read some of their types as `any`.
+- Reka's dropdown menu opens on `click` (its `Select` on `pointerdown`).
+- The look follows tablecn, which uses shadcn's `base-nova` style; the starter kit ships shadcn-vue `new-york`. The kit keeps the app's `ui/` components untouched and adjusts details in its own components (the header menu's check goes on the right, as in tablecn).
 - Every page but `Welcome` gets the starter kit's `AppLayout`, which reads the signed-in user: a page without `auth` breaks it.

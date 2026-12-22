@@ -4,6 +4,7 @@ import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { defineComponent, h, nextTick } from 'vue';
 import DataTable from '@/components/data-table/DataTable.vue';
+import DataTableColumnHeader from '@/components/data-table/DataTableColumnHeader.vue';
 import { useDataTable } from '@/composables/useDataTable';
 import type { DataTableFeatures } from '@/composables/useDataTable';
 import type { DataTableResource, DataTableRow } from '@/types/data-table';
@@ -325,5 +326,145 @@ describe('DataTablePagination', () => {
             {},
             expect.objectContaining({ only: ['products'] }),
         );
+    });
+});
+
+describe('DataTableColumnHeader', () => {
+    // Reka's dropdown opens on click (its Select on pointerdown), in a portal on <body>.
+    // Name and price sortable, the rest not.
+    function sortable(meta: Partial<DataTableResource['meta']> = {}) {
+        const products = resource(meta);
+
+        products.meta.columns = products.meta.columns.map((column) =>
+            ['name', 'price'].includes(column.id)
+                ? { ...column, sortable: true }
+                : column,
+        );
+
+        return products;
+    }
+
+    const head = (wrapper: ReturnType<typeof mount>, label: string) =>
+        wrapper.findAll('thead th').find((th) => th.text() === label)!;
+
+    async function choose(
+        wrapper: ReturnType<typeof mount>,
+        label: string,
+        item: 'Asc' | 'Desc',
+    ) {
+        await head(wrapper, label)
+            .find('button')
+            .trigger('click', { button: 0 });
+        await nextTick();
+
+        const entry = Array.from(
+            document.querySelectorAll(
+                '[data-slot=dropdown-menu-checkbox-item]',
+            ),
+        ).find((node) => node.textContent?.trim() === item) as HTMLElement;
+
+        entry.click();
+        await nextTick();
+    }
+
+    it('makes a sortable header a button and leaves the others as text', () => {
+        const { wrapper } = render(sortable());
+
+        expect(head(wrapper, 'Price').find('button').exists()).toBe(true);
+        expect(
+            head(wrapper, 'Price').find('button').attributes('data-direction'),
+        ).toBe('none');
+        expect(head(wrapper, 'Status').find('button').exists()).toBe(false);
+        expect(head(wrapper, 'Price').attributes('aria-sort')).toBeUndefined();
+    });
+
+    it('shows the active sort on its header and in its menu', async () => {
+        const { wrapper } = render(
+            sortable({
+                sort: [
+                    { id: 'price', desc: true },
+                    { id: 'name', desc: false },
+                ],
+            }),
+        );
+
+        expect(
+            head(wrapper, 'Price').find('button').attributes('data-direction'),
+        ).toBe('desc');
+        expect(
+            head(wrapper, 'Name').find('button').attributes('data-direction'),
+        ).toBe('asc');
+        // ARIA allows one sorted header: the first sort.
+        expect(head(wrapper, 'Price').attributes('aria-sort')).toBe(
+            'descending',
+        );
+        expect(head(wrapper, 'Name').attributes('aria-sort')).toBeUndefined();
+
+        await head(wrapper, 'Price')
+            .find('button')
+            .trigger('click', { button: 0 });
+        await nextTick();
+
+        const checked = Array.from(
+            document.querySelectorAll(
+                '[data-slot=dropdown-menu-checkbox-item]',
+            ),
+        ).map((node) => [
+            node.textContent?.trim(),
+            node.getAttribute('aria-checked'),
+        ]);
+
+        expect(checked).toEqual([
+            ['Asc', 'false'],
+            ['Desc', 'true'],
+        ]);
+    });
+
+    it('sorts from the first page', async () => {
+        const { wrapper } = render(sortable({ current_page: 3 }));
+
+        await choose(wrapper, 'Price', 'Asc');
+
+        expect(inertia.get).toHaveBeenCalledWith(
+            '/products?sort=price',
+            {},
+            expect.objectContaining({ only: ['products'] }),
+        );
+    });
+
+    it('puts the chosen column before the earlier sort', async () => {
+        const { wrapper } = render(
+            sortable({ sort: [{ id: 'name', desc: false }] }),
+        );
+
+        await choose(wrapper, 'Price', 'Desc');
+
+        expect(inertia.get.mock.calls[0][0]).toBe('/products?sort=-price,name');
+    });
+
+    it('removes the sort chosen again', async () => {
+        const { wrapper } = render(
+            sortable({ sort: [{ id: 'price', desc: true }] }),
+        );
+
+        await choose(wrapper, 'Price', 'Desc');
+
+        expect(inertia.get.mock.calls[0][0]).toBe('/products');
+    });
+
+    it('keeps the menu in a header slot with another label', async () => {
+        const { wrapper } = render(sortable(), {
+            'header-price': ({ column }) =>
+                h(DataTableColumnHeader, {
+                    column: column as never,
+                    label: 'Cost',
+                }),
+        });
+
+        expect(head(wrapper, 'Cost').find('button').exists()).toBe(true);
+
+        await choose(wrapper, 'Cost', 'Desc');
+
+        expect(inertia.get.mock.calls[0][0]).toBe('/products?sort=-price');
     });
 });

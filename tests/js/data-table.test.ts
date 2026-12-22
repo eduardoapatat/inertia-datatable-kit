@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     queryFromState,
     queryString,
+    sortBy,
     stateFromMeta,
     withTableQuery,
 } from '@/lib/data-table';
@@ -221,8 +222,40 @@ describe('the URL of a new state', () => {
     });
 
     it('keeps the brackets readable and encodes the values', () => {
+        expect(
+            queryString([
+                ['sort', '-price,name'],
+                ['filter[status][]', 'a,b'],
+            ]),
+        ).toBe('sort=-price,name&filter[status][]=a,b');
         expect(queryString([['filter[name]', 'a&b=c #1']])).toBe(
             'filter[name]=a%26b%3Dc%20%231',
         );
+    });
+});
+
+describe('sorting from a header', () => {
+    const name = { id: 'name', desc: false };
+    const price = { id: 'price', desc: true };
+
+    it('puts the chosen column first', () => {
+        expect(sortBy([], 'price', true)).toEqual([price]);
+        expect(sortBy([name], 'price', true)).toEqual([price, name]);
+    });
+
+    it('moves a column to the front with its new direction', () => {
+        expect(sortBy([name, price], 'price', false)).toEqual([
+            { id: 'price', desc: false },
+            name,
+        ]);
+        expect(
+            sortBy([name, price, { id: 'stock', desc: false }], 'stock', true),
+        ).toEqual([{ id: 'stock', desc: true }, name, price]);
+    });
+
+    it('removes a column chosen again in the same direction', () => {
+        expect(sortBy([name, price], 'price', true)).toEqual([name]);
+        expect(sortBy([name, price], 'name', false)).toEqual([price]);
+        expect(sortBy([price], 'price', true)).toEqual([]);
     });
 });
