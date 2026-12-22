@@ -1,6 +1,8 @@
 import type {
     DataTableColumn,
+    DataTableFacet,
     DataTableFilterState,
+    DataTableOptionValue,
     DataTableMeta,
     DataTableRange,
     DataTableSortItem,
@@ -261,4 +263,110 @@ export function removeSort(
     id: string,
 ): DataTableSortItem[] {
     return sorting.filter((item) => item.id !== id);
+}
+
+/** One line of a faceted filter. `count` comes only from a faceted column. */
+export interface DataTableFacetChoice {
+    /** "v:<value>" for a value, "empty" for the rows without one. */
+    key: string;
+    label: string;
+    count?: number;
+}
+
+const EMPTY_CHOICE = 'empty';
+
+// The values a faceted filter offers, in declared order: an option column's options, or Yes and No.
+function facetValues(
+    column: DataTableColumn,
+): { key: string; label: string; value: DataTableOptionValue | boolean }[] {
+    const values: { label: string; value: DataTableOptionValue | boolean }[] =
+        column.type === 'option'
+            ? column.options
+            : column.type === 'boolean'
+              ? [
+                    { value: true, label: 'Yes' },
+                    { value: false, label: 'No' },
+                ]
+              : [];
+
+    return values.map((item) => ({ ...item, key: `v:${String(item.value)}` }));
+}
+
+/** The lines of a faceted filter: each value, then "No value" when some row has none or it is selected. */
+export function facetChoices(
+    column: DataTableColumn,
+    facet: DataTableFacet | undefined,
+    filter: DataTableFilterState | undefined,
+): DataTableFacetChoice[] {
+    const counts = Array.isArray(facet) ? facet : undefined;
+    const counted = (
+        choice: { key: string; label: string },
+        value: DataTableOptionValue | boolean | null,
+    ): DataTableFacetChoice =>
+        counts
+            ? {
+                  ...choice,
+                  count:
+                      counts.find((item) => item.value === value)?.count ?? 0,
+              }
+            : choice;
+
+    const choices = facetValues(column).map(({ key, label, value }) =>
+        counted({ key, label }, value),
+    );
+    const empty = counted({ key: EMPTY_CHOICE, label: 'No value' }, null);
+
+    return (empty.count ?? 0) > 0 || filter?.empty === true
+        ? [...choices, empty]
+        : choices;
+}
+
+/** The keys a filter checks, in the order of the lines. */
+export function selectedChoices(
+    column: DataTableColumn,
+    filter: DataTableFilterState | undefined,
+): string[] {
+    if (!filter) {
+        return [];
+    }
+
+    const { value } = filter;
+    // empty=false alone keeps every row with a value: all of them checked.
+    const checked = facetValues(column).filter((item) =>
+        value === null
+            ? filter.empty === false
+            : Array.isArray(value)
+              ? (value as unknown[]).includes(item.value)
+              : value === item.value,
+    );
+    const keys = checked.map((item) => item.key);
+
+    return filter.empty === true ? [...keys, EMPTY_CHOICE] : keys;
+}
+
+/** The filter that checking these keys asks for; undefined for no filter. */
+export function filterFromChoices(
+    column: DataTableColumn,
+    checked: string[],
+): DataTableFilterState | undefined {
+    const values = facetValues(column)
+        .filter((item) => checked.includes(item.key))
+        .map((item) => item.value);
+    const empty = checked.includes(EMPTY_CHOICE);
+
+    if (column.type === 'boolean' && values.length === 2) {
+        // Yes and No are every row with a value; with No value too, every row.
+        return empty ? undefined : { value: null, empty: false };
+    }
+
+    if (values.length === 0) {
+        return empty ? { value: null, empty: true } : undefined;
+    }
+
+    const value =
+        column.type === 'boolean'
+            ? (values[0] as boolean)
+            : (values as DataTableOptionValue[]);
+
+    return empty ? { value, empty: true } : { value };
 }

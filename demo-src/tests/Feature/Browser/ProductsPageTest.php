@@ -139,3 +139,25 @@ it('builds a sort from the sort menu', function () {
         ->assertSeeIn('[aria-label="Sort"]', '1')
         ->assertNoJavaScriptErrors();
 });
+
+it('filters by options and booleans from their faceted filters', function () {
+    Product::factory()->create(['name' => 'Alfa', 'status' => ProductStatus::Draft, 'featured' => true]);
+    Product::factory()->create(['name' => 'Beta', 'status' => ProductStatus::Draft, 'featured' => false]);
+    Product::factory()->create(['name' => 'Gamma', 'status' => ProductStatus::Active, 'featured' => true]);
+
+    visit('/products')
+        ->click('[data-slot=data-table-faceted-filter]:has-text("Status")')
+        ->click('[data-slot=command-item]:has-text("Draft")')
+        ->assertQueryStringHas('filter')
+        ->assertSee('Showing 1–2 of 2')
+        ->assertDontSee('Gamma')
+        ->assertSeeIn('[data-slot=data-table-faceted-filter]:has-text("Status")', 'Draft')
+        ->click('[data-slot=data-table-faceted-filter]:has-text("Featured")')
+        ->click('[data-slot=command-item]:has-text("Yes")')
+        ->assertSee('Showing 1–1 of 1')
+        ->assertSee('Alfa')
+        ->click('[aria-label="Reset filters"]')
+        ->assertSee('Showing 1–3 of 3')
+        ->assertQueryStringMissing('filter')
+        ->assertNoJavaScriptErrors();
+});

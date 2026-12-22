@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     queryFromState,
     addSort,
+    facetChoices,
+    filterFromChoices,
     queryString,
     removeSort,
+    selectedChoices,
     sortBy,
     stateFromMeta,
     updateSort,
@@ -305,5 +308,163 @@ describe('the sort menu', () => {
     it('removes one sort', () => {
         expect(removeSort([name, price], 'name')).toEqual([price]);
         expect(removeSort([name], 'stock')).toEqual([name]);
+    });
+});
+
+describe('the faceted filter', () => {
+    const status: DataTableColumn = {
+        id: 'status',
+        type: 'option',
+        label: 'Status',
+        sortable: false,
+        searchable: false,
+        filterable: true,
+        options: [
+            { value: 'draft', label: 'Draft' },
+            { value: 'active', label: 'Active' },
+            { value: 'archived', label: 'Archived' },
+        ],
+    };
+    const rating: DataTableColumn = {
+        ...status,
+        id: 'rating',
+        options: [
+            { value: 1, label: 'One' },
+            { value: 2, label: 'Two' },
+        ],
+    };
+    const featured: DataTableColumn = {
+        id: 'featured',
+        type: 'boolean',
+        label: 'Featured',
+        sortable: false,
+        searchable: false,
+        filterable: true,
+    };
+
+    it('lists the declared options, or Yes and No, without counts when not faceted', () => {
+        expect(facetChoices(status, undefined, undefined)).toEqual([
+            { key: 'v:draft', label: 'Draft' },
+            { key: 'v:active', label: 'Active' },
+            { key: 'v:archived', label: 'Archived' },
+        ]);
+        expect(facetChoices(featured, undefined, undefined)).toEqual([
+            { key: 'v:true', label: 'Yes' },
+            { key: 'v:false', label: 'No' },
+        ]);
+    });
+
+    it('counts each choice from its facet, and offers No value only when some row has none', () => {
+        expect(
+            facetChoices(
+                status,
+                [
+                    { value: 'draft', count: 4 },
+                    { value: 'active', count: 0 },
+                    { value: 'archived', count: 2 },
+                    { value: null, count: 3 },
+                ],
+                undefined,
+            ),
+        ).toEqual([
+            { key: 'v:draft', label: 'Draft', count: 4 },
+            { key: 'v:active', label: 'Active', count: 0 },
+            { key: 'v:archived', label: 'Archived', count: 2 },
+            { key: 'empty', label: 'No value', count: 3 },
+        ]);
+        expect(
+            facetChoices(
+                featured,
+                [
+                    { value: true, count: 5 },
+                    { value: false, count: 1 },
+                    { value: null, count: 0 },
+                ],
+                undefined,
+            ).map((choice) => choice.key),
+        ).toEqual(['v:true', 'v:false']);
+        expect(
+            facetChoices(rating, [{ value: 2, count: 7 }], undefined),
+        ).toEqual([
+            { key: 'v:1', label: 'One', count: 0 },
+            { key: 'v:2', label: 'Two', count: 7 },
+        ]);
+    });
+
+    it('keeps No value while it is selected, even without rows', () => {
+        expect(
+            facetChoices(status, [{ value: null, count: 0 }], {
+                value: null,
+                empty: true,
+            }).at(-1),
+        ).toEqual({ key: 'empty', label: 'No value', count: 0 });
+        expect(
+            facetChoices(featured, undefined, { value: true, empty: true }).at(
+                -1,
+            ),
+        ).toEqual({ key: 'empty', label: 'No value' });
+    });
+
+    it('turns booleans into the contract: Yes, No, both, and No value', () => {
+        const cases: [string[], unknown][] = [
+            [[], undefined],
+            [['v:true'], { value: true }],
+            [['v:false'], { value: false }],
+            [['v:true', 'v:false'], { value: null, empty: false }],
+            [['empty'], { value: null, empty: true }],
+            [['v:true', 'empty'], { value: true, empty: true }],
+            [['v:false', 'empty'], { value: false, empty: true }],
+            [['v:true', 'v:false', 'empty'], undefined],
+        ];
+
+        for (const [checked, filter] of cases) {
+            expect(
+                filterFromChoices(featured, checked),
+                checked.join(),
+            ).toEqual(filter);
+        }
+    });
+
+    it('turns options into their values in declared order, typed, with No value', () => {
+        expect(filterFromChoices(status, [])).toBeUndefined();
+        expect(filterFromChoices(status, ['v:archived', 'v:draft'])).toEqual({
+            value: ['draft', 'archived'],
+        });
+        expect(filterFromChoices(status, ['empty', 'v:active'])).toEqual({
+            value: ['active'],
+            empty: true,
+        });
+        expect(filterFromChoices(status, ['empty'])).toEqual({
+            value: null,
+            empty: true,
+        });
+        expect(filterFromChoices(rating, ['v:2'])).toEqual({ value: [2] });
+    });
+
+    it('reads back what it writes', () => {
+        const checks: [DataTableColumn, string[]][] = [
+            [featured, ['v:true']],
+            [featured, ['v:false']],
+            [featured, ['v:true', 'v:false']],
+            [featured, ['empty']],
+            [featured, ['v:false', 'empty']],
+            [status, ['v:draft', 'v:archived']],
+            [status, ['v:active', 'empty']],
+            [status, ['empty']],
+            [rating, ['v:1', 'v:2']],
+        ];
+
+        for (const [column, checked] of checks) {
+            const filter = filterFromChoices(column, checked);
+
+            expect(selectedChoices(column, filter), checked.join()).toEqual(
+                checked,
+            );
+            expect(
+                filterFromChoices(column, selectedChoices(column, filter)),
+            ).toEqual(filter);
+        }
+
+        expect(selectedChoices(status, undefined)).toEqual([]);
     });
 });

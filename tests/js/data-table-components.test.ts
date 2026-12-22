@@ -12,6 +12,7 @@ import {
 import { defineComponent, h, nextTick } from 'vue';
 import DataTable from '@/components/data-table/DataTable.vue';
 import DataTableColumnHeader from '@/components/data-table/DataTableColumnHeader.vue';
+import DataTableFacetedFilter from '@/components/data-table/DataTableFacetedFilter.vue';
 import DataTableSearch from '@/components/data-table/DataTableSearch.vue';
 import DataTableSortMenu from '@/components/data-table/DataTableSortMenu.vue';
 import DataTableTextFilter from '@/components/data-table/DataTableTextFilter.vue';
@@ -857,5 +858,215 @@ describe('DataTableSortMenu', () => {
             '/products?sort=name',
             '/products',
         ]);
+    });
+});
+
+describe('DataTableFacetedFilter', () => {
+    // Status, featured and tags filterable.
+    function products(meta: Partial<DataTableResource['meta']> = {}) {
+        const filterable = resource(meta);
+
+        filterable.meta.columns = filterable.meta.columns.map((column) =>
+            ['status', 'featured', 'tags.name', 'name'].includes(column.id)
+                ? { ...column, filterable: true }
+                : column,
+        );
+
+        return filterable;
+    }
+
+    function filter(products: DataTableResource, column: string) {
+        const Page = defineComponent({
+            setup() {
+                const { table } = useDataTable(() => products, {
+                    only: ['products'],
+                });
+
+                return () => h(DataTableFacetedFilter, { table, column });
+            },
+        });
+
+        return mount(Page, { attachTo: document.body });
+    }
+
+    const body = (selector: string) =>
+        Array.from(document.querySelectorAll<HTMLElement>(selector));
+
+    const items = () => body('[data-slot=command-item]');
+
+    const item = (label: string) =>
+        items().find((element) => element.textContent?.includes(label))!;
+
+    async function open(wrapper: ReturnType<typeof mount>) {
+        await wrapper
+            .find('[data-slot=data-table-faceted-filter]')
+            .trigger('click');
+        await vi.waitFor(() =>
+            expect(
+                document.querySelector('[data-slot=command-item]'),
+            ).not.toBeNull(),
+        );
+    }
+
+    const urls = () => inertia.get.mock.calls.map(([url]) => url);
+
+    it('shows the column label, and the selected options as badges', () => {
+        expect(
+            filter(products(), 'status')
+                .find('[data-slot=data-table-faceted-filter]')
+                .text(),
+        ).toBe('Status');
+
+        const selected = filter(
+            products({ filters: [{ id: 'status', value: ['draft'] }] }),
+            'status',
+        );
+
+        expect(texts(selected, '[data-slot=badge]')).toContain('Draft');
+    });
+
+    it('sums up more than two selected options', () => {
+        const wrapper = filter(
+            products({
+                filters: [
+                    { id: 'tags.name', value: ['sale', 'eco'], empty: true },
+                ],
+            }),
+            'tags.name',
+        );
+
+        expect(texts(wrapper, '[data-slot=badge]')).toContain('3 selected');
+    });
+
+    it('checks options in any order and sends them in declared order', async () => {
+        const wrapper = filter(products(), 'status');
+
+        await open(wrapper);
+        item('Active').click();
+        await nextTick();
+        item('Draft').click();
+        await nextTick();
+
+        expect(urls()).toEqual([
+            '/products?filter[status][]=active',
+            '/products?filter[status][]=draft&filter[status][]=active',
+        ]);
+    });
+
+    it('unchecks a checked option', async () => {
+        const wrapper = filter(
+            products({
+                filters: [{ id: 'status', value: ['draft', 'active'] }],
+            }),
+            'status',
+        );
+
+        await open(wrapper);
+        item('Draft').click();
+        await nextTick();
+
+        expect(urls()).toEqual(['/products?filter[status][]=active']);
+    });
+
+    it('counts each choice from the facet, No value included', async () => {
+        const wrapper = filter(
+            products({
+                facets: {
+                    status: [
+                        { value: 'draft', count: 4 },
+                        { value: 'active', count: 0 },
+                        { value: null, count: 2 },
+                    ],
+                },
+            }),
+            'status',
+        );
+
+        await open(wrapper);
+
+        expect(
+            items().map((element) => [
+                element
+                    .querySelector('[data-slot=data-table-facet-label]')
+                    ?.textContent?.trim(),
+                element
+                    .querySelector('[data-slot=data-table-facet-count]')
+                    ?.textContent?.trim(),
+            ]),
+        ).toEqual([
+            ['Draft', '4'],
+            ['Active', '0'],
+            ['No value', '2'],
+        ]);
+
+        item('No value').click();
+        await nextTick();
+
+        expect(urls()).toEqual(['/products?filter[status][empty]=true']);
+    });
+
+    it('filters booleans with Yes, No, or both', async () => {
+        const wrapper = filter(products(), 'featured');
+
+        await open(wrapper);
+        item('Yes').click();
+        await nextTick();
+        item('No').click();
+        await nextTick();
+
+        expect(urls()).toEqual([
+            '/products?filter[featured]=true',
+            '/products?filter[featured][empty]=false',
+        ]);
+    });
+
+    it('clears its filter from the list or from the button', async () => {
+        const wrapper = filter(
+            products({ filters: [{ id: 'status', value: ['draft'] }] }),
+            'status',
+        );
+
+        await wrapper
+            .find('[aria-label="Clear Status filter"]')
+            .trigger('click');
+        await nextTick();
+        expect(urls()).toEqual(['/products']);
+
+        inertia.get.mockClear();
+        wrapper.unmount();
+        const again = filter(
+            products({ filters: [{ id: 'status', value: ['draft'] }] }),
+            'status',
+        );
+
+        await open(again);
+        item('Clear filters').click();
+        await nextTick();
+        expect(urls()).toEqual(['/products']);
+    });
+
+    it('renders nothing and warns for a column it cannot filter', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        for (const column of ['name', 'nope', 'released_on']) {
+            expect(filter(products(), column).find('button').exists()).toBe(
+                false,
+            );
+        }
+
+        expect(warn.mock.calls.map(([message]) => message)).toEqual([
+            expect.stringContaining(
+                '"name" is not an option or boolean column',
+            ),
+            expect.stringContaining('"nope" is not a column of this table'),
+            expect.stringContaining(
+                '"released_on" is not an option or boolean column',
+            ),
+        ]);
+
+        warn.mockClear();
+        filter(resource(), 'status');
+        expect(warn.mock.calls[0][0]).toContain('"status" is not filterable');
+        warn.mockRestore();
     });
 });
