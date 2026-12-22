@@ -4,6 +4,7 @@ import {
     columnVisibilityFeature,
     globalFilteringFeature,
     rowPaginationFeature,
+    rowSelectionFeature,
     rowSortingFeature,
     tableFeatures,
     useTable,
@@ -12,6 +13,7 @@ import type {
     ColumnDef,
     ColumnFiltersState,
     PaginationState,
+    RowSelectionState,
     SortingState,
     Updater,
     ColumnVisibilityState,
@@ -41,6 +43,7 @@ export const dataTableFeatures = tableFeatures({
     globalFilteringFeature,
     rowPaginationFeature,
     columnVisibilityFeature,
+    rowSelectionFeature,
 });
 
 export type DataTableFeatures = typeof dataTableFeatures;
@@ -97,6 +100,7 @@ export function useDataTable<TRow extends DataTableRow>(
         ) ??
             Object.fromEntries((options.hidden ?? []).map((id) => [id, false])),
     );
+    const rowSelection = ref<RowSelectionState>({});
     const loading = ref(false);
     let pageSizeChosen = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -106,6 +110,20 @@ export function useDataTable<TRow extends DataTableRow>(
         draftSearch.value = null;
         draftFilters.value = null;
     });
+
+    // Only rows on the page stay selected, so an action never reaches one nobody sees.
+    watch(
+        () => resource().data,
+        (rows) => {
+            const ids = rows.map(rowId);
+
+            rowSelection.value = Object.fromEntries(
+                Object.entries(rowSelection.value).filter(([id]) =>
+                    ids.includes(id),
+                ),
+            );
+        },
+    );
 
     onScopeDispose(() => {
         clearTimeout(timer);
@@ -134,6 +152,10 @@ export function useDataTable<TRow extends DataTableRow>(
     const globalFilter = computed<string>(
         () => draftSearch.value ?? server.value.globalFilter,
     );
+
+    function rowId(row: TRow): string {
+        return String(row[meta.value.row_key]);
+    }
 
     function current(): DataTableState {
         return {
@@ -191,7 +213,7 @@ export function useDataTable<TRow extends DataTableRow>(
         features: dataTableFeatures,
         columns,
         data: computed(() => resource().data),
-        getRowId: (row: TRow) => String(row[meta.value.row_key]),
+        getRowId: rowId,
         rowCount: computed(() => meta.value.total),
         // A ref inside a plain object: components read it reactively, without a new options object.
         meta: { server: meta, resetFilters, loading },
@@ -204,6 +226,7 @@ export function useDataTable<TRow extends DataTableRow>(
             columnFilters: columnFilters.value,
             globalFilter: globalFilter.value,
             columnVisibility: columnVisibility.value,
+            rowSelection: rowSelection.value,
         })),
         onSortingChange: (updater: Updater<SortingState>) => {
             visit({
@@ -252,6 +275,9 @@ export function useDataTable<TRow extends DataTableRow>(
         onColumnVisibilityChange: (updater: Updater<ColumnVisibilityState>) => {
             columnVisibility.value = resolve(updater, columnVisibility.value);
             storage()?.setItem(storageKey, writeHidden(columnVisibility.value));
+        },
+        onRowSelectionChange: (updater: Updater<RowSelectionState>) => {
+            rowSelection.value = resolve(updater, rowSelection.value);
         },
     });
 

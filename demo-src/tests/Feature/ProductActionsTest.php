@@ -65,3 +65,38 @@ it('deletes only that product', function () {
 
     expect(Product::query()->pluck('id')->all())->toBe([$beta->id]);
 });
+
+it('sends guests who delete several to the login', function () {
+    $product = Product::factory()->create();
+
+    $this->delete('/products', ['ids' => [$product->id]])->assertRedirect('/login');
+
+    expect(Product::query()->count())->toBe(1);
+});
+
+it('deletes only the products chosen, whether or not some are already gone', function () {
+    [$alfa, $beta, $gamma] = Product::factory()->count(3)->create();
+
+    $this->actingAs(User::factory()->create())
+        ->from('/products?page=2')
+        ->delete('/products', ['ids' => [$alfa->id, $gamma->id, 999]])
+        ->assertRedirect('/products?page=2')
+        ->assertInertiaFlash('toast.message', '2 products deleted.');
+
+    expect(Product::query()->pluck('id')->all())->toBe([$beta->id]);
+});
+
+it('deletes nothing when the list of products is invalid', function (mixed $ids, string $error) {
+    Product::factory()->create(['id' => 1]);
+
+    $this->actingAs(User::factory()->create())
+        ->delete('/products', ['ids' => $ids])
+        ->assertSessionHasErrors($error);
+
+    expect(Product::query()->count())->toBe(1);
+})->with([
+    'none' => [[], 'ids'],
+    'no list' => ['1', 'ids'],
+    'an id that is no number' => [[1, 'abc'], 'ids.1'],
+    'more than a page holds' => [range(1, 101), 'ids'],
+]);

@@ -108,6 +108,7 @@ You place each filter and name its column. A filter the server does not allow re
 - Facets: counts per option and the bounds of numbers and days, under the current search and the other filters.
 - Hiding columns, remembered in the browser.
 - A menu of actions per row, with the items you write: links, requests, dialogs.
+- Checkboxes to select rows of the page, with a bar for the actions you write.
 - Dates that never move a day, and datetimes shown in the table's time zone.
 
 ## Documentation

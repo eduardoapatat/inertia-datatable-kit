@@ -105,6 +105,36 @@ afterEach(() => {
 });
 
 describe('useDataTable', () => {
+    it('selects rows without a visit, by their key', async () => {
+        const { table } = useDataTable(() => resource(), {
+            only: ['products'],
+        });
+
+        table.getRowModel().rows[1].toggleSelected(true);
+        await nextTick();
+
+        expect(table.getSelectedRowIds()).toEqual(['2']);
+        expect(inertia.get).not.toHaveBeenCalled();
+    });
+
+    it('forgets the selected rows that new data does not bring', async () => {
+        const products = ref(resource());
+        const { table } = useDataTable(() => products.value, {
+            only: ['products'],
+        });
+        const [first, second] = resource().data;
+
+        table.toggleAllPageRowsSelected(true);
+
+        products.value = { ...resource(), data: [second] };
+        await nextTick();
+        expect(table.getSelectedRowIds()).toEqual(['2']);
+
+        products.value = { ...resource(), data: [second, first] };
+        await nextTick();
+        expect(table.getSelectedRowIds()).toEqual(['2']);
+    });
+
     it('builds the columns from meta and reads ids with dots', () => {
         const { table } = useDataTable(() => resource(), {
             only: ['products'],

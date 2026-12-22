@@ -9,7 +9,7 @@ import {
     it,
     vi,
 } from 'vite-plus/test';
-import { defineComponent, h, nextTick } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import DataTable from '@/components/data-table/DataTable.vue';
 import DataTableColumnHeader from '@/components/data-table/DataTableColumnHeader.vue';
 import DataTableDateFilter from '@/components/data-table/DataTableDateFilter.vue';
@@ -1807,6 +1807,248 @@ describe('DataTable row actions', () => {
         expect(
             document.querySelector('[data-slot=command-list]')?.textContent,
         ).not.toContain('Actions');
+    });
+});
+
+describe('DataTable row selection', () => {
+    const three = () => [
+        ...resource().data,
+        { ...resource().data[1], id: 3, name: 'Lámpara' },
+    ];
+
+    function selectable(
+        data: DataTableRow[] = three(),
+        props: { rowLabel?: (row: DataTableRow) => string } = {},
+    ) {
+        const products = ref(resource({}, data));
+        const given: { rows: DataTableRow[]; clear?: () => void } = {
+            rows: [],
+        };
+
+        const Page = defineComponent({
+            setup() {
+                const { table } = useDataTable(() => products.value, {
+                    only: ['products'],
+                });
+
+                return () =>
+                    h('div', [
+                        h(DataTableViewOptions, { table }),
+                        h(
+                            DataTable,
+                            { table, ...props },
+                            {
+                                'selection-actions': (slot: {
+                                    rows: DataTableRow[];
+                                    clear: () => void;
+                                }) => {
+                                    Object.assign(given, slot);
+
+                                    return h('button', { id: 'archive' }, 'Go');
+                                },
+                            },
+                        ),
+                    ]);
+            },
+        });
+
+        return {
+            wrapper: mount(Page, { attachTo: document.body }),
+            products,
+            given,
+        };
+    }
+
+    type Wrapper = ReturnType<typeof mount>;
+
+    const all = (wrapper: Wrapper) => wrapper.find('thead [role=checkbox]');
+    const checks = (wrapper: Wrapper) =>
+        wrapper.findAll('tbody [role=checkbox]');
+    const states = (wrapper: Wrapper) =>
+        [all(wrapper), ...checks(wrapper)].map((check) =>
+            check.attributes('aria-checked'),
+        );
+    const bar = (wrapper: Wrapper) =>
+        wrapper.find('[data-slot=data-table-selection-bar]');
+
+    it('has no checkboxes unless the app gives actions for the selection', () => {
+        const { wrapper } = render();
+
+        expect(wrapper.find('[role=checkbox]').exists()).toBe(false);
+        expect(texts(wrapper, 'thead th')).toHaveLength(7);
+    });
+
+    it('adds a first column, with the bar hidden until a row is selected', async () => {
+        const { wrapper } = selectable();
+
+        expect(wrapper.findAll('thead th')).toHaveLength(8);
+        expect(wrapper.find('thead th').find('[role=checkbox]').exists()).toBe(
+            true,
+        );
+        expect(wrapper.find('tbody td').find('[role=checkbox]').exists()).toBe(
+            true,
+        );
+        expect(bar(wrapper).exists()).toBe(false);
+
+        await checks(wrapper)[1].trigger('click');
+
+        expect(bar(wrapper).text()).toContain('1 selected');
+        expect(bar(wrapper).attributes('role')).toBe('toolbar');
+        expect(wrapper.find('[role=status]').text()).toBe('1 row selected');
+        expect(
+            wrapper
+                .findAll('tbody tr')
+                .map((row) => row.attributes('data-state')),
+        ).toEqual([undefined, 'selected', undefined]);
+        expect(inertia.get).not.toHaveBeenCalled();
+    });
+
+    it('selects and clears the page from the header, with a third state for some', async () => {
+        const { wrapper } = selectable();
+
+        expect(states(wrapper)).toEqual(['false', 'false', 'false', 'false']);
+
+        await checks(wrapper)[0].trigger('click');
+        expect(states(wrapper)).toEqual(['mixed', 'true', 'false', 'false']);
+        expect(all(wrapper).find('.lucide-minus').exists()).toBe(true);
+
+        await all(wrapper).trigger('click');
+        expect(states(wrapper)).toEqual(['true', 'true', 'true', 'true']);
+        expect(all(wrapper).find('.lucide-minus').exists()).toBe(false);
+        expect(wrapper.find('[role=status]').text()).toBe('3 rows selected');
+
+        await all(wrapper).trigger('click');
+        expect(states(wrapper)).toEqual(['false', 'false', 'false', 'false']);
+        expect(bar(wrapper).exists()).toBe(false);
+    });
+
+    it('gives the actions the rows as the server sent them', async () => {
+        const { wrapper, given } = selectable();
+
+        await checks(wrapper)[2].trigger('click');
+        await checks(wrapper)[0].trigger('click');
+        expect(given.rows).toEqual([three()[0], three()[2]]);
+
+        given.clear?.();
+        await nextTick();
+        expect(states(wrapper)).toEqual(['false', 'false', 'false', 'false']);
+    });
+
+    it('selects a range with shift', async () => {
+        const { wrapper } = selectable();
+
+        await checks(wrapper)[0].trigger('click');
+        await checks(wrapper)[2].trigger('click', { shiftKey: true });
+        expect(states(wrapper)).toEqual(['true', 'true', 'true', 'true']);
+
+        await checks(wrapper)[1].trigger('click');
+        expect(states(wrapper)).toEqual(['mixed', 'true', 'false', 'true']);
+    });
+
+    it('unselects the rows that leave the page', async () => {
+        const { wrapper, products, given } = selectable();
+
+        await all(wrapper).trigger('click');
+        products.value = resource({}, three().slice(1));
+        await nextTick();
+        expect(given.rows.map((row) => row.id)).toEqual([2, 3]);
+
+        products.value = resource({}, three());
+        await nextTick();
+        expect(states(wrapper)).toEqual(['mixed', 'false', 'true', 'true']);
+    });
+
+    it('names each checkbox', () => {
+        const labels = ({ wrapper }: ReturnType<typeof selectable>) =>
+            [all(wrapper), ...checks(wrapper)].map((check) =>
+                check.attributes('aria-label'),
+            );
+
+        expect(labels(selectable(resource().data))).toEqual([
+            'Select all rows on this page',
+            'Select row 1',
+            'Select row 2',
+        ]);
+        expect(
+            labels(
+                selectable(resource().data, {
+                    rowLabel: (row) => String(row.name),
+                }),
+            ).slice(1),
+        ).toEqual(['Select Mesa de roble', 'Select Silla']);
+    });
+
+    it('has nothing to select without rows', () => {
+        const { wrapper } = selectable([]);
+
+        expect(wrapper.find('tbody td').attributes('colspan')).toBe('8');
+        expect(all(wrapper).attributes('disabled')).toBeDefined();
+    });
+
+    it('is not a column the view menu can hide', async () => {
+        const { wrapper } = selectable();
+
+        await wrapper
+            .find('button[aria-label="Toggle columns"]')
+            .trigger('click');
+        await vi.waitFor(() =>
+            expect(
+                document.querySelectorAll('[data-slot=command-item]'),
+            ).toHaveLength(7),
+        );
+    });
+
+    it.each([
+        [
+            'its button',
+            'button[aria-label="Clear selection"]',
+            'click',
+            'thead',
+        ],
+        ['Escape in the bar', '#archive', 'keydown', 'thead'],
+        ['Escape in the table', 'tbody [role=checkbox]', 'keydown', 'tbody'],
+    ])(
+        'clears with %s, keeping the focus',
+        async (_, target, event, focused) => {
+            const { wrapper } = selectable();
+
+            await checks(wrapper)[1].trigger('click');
+            wrapper.find<HTMLElement>(target).element.focus();
+            await wrapper.find(target).trigger(event, { key: 'Escape' });
+            await nextTick();
+
+            expect(states(wrapper)).toEqual([
+                'false',
+                'false',
+                'false',
+                'false',
+            ]);
+            expect(bar(wrapper).exists()).toBe(false);
+            expect(document.activeElement).toBe(
+                wrapper.find(`${focused} [role=checkbox]`).element,
+            );
+        },
+    );
+
+    it('keeps the selection on other keys and on an Escape already used', async () => {
+        const { wrapper } = selectable();
+
+        await checks(wrapper)[1].trigger('click');
+        await wrapper.find('#archive').trigger('keydown', { key: 'a' });
+
+        const used = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        });
+        used.preventDefault();
+        wrapper.find('#archive').element.dispatchEvent(used);
+        document.body.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+        await nextTick();
+
+        expect(bar(wrapper).exists()).toBe(true);
     });
 });
 

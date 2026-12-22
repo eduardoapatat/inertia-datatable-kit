@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Pencil, Trash2 } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import ProductController from '@/actions/App/Http/Controllers/ProductController';
 import DataTable from '@/components/data-table/DataTable.vue';
 import DataTableDateFilter from '@/components/data-table/DataTableDateFilter.vue';
@@ -45,22 +45,27 @@ const currency = new Intl.NumberFormat(undefined, {
     currency: 'USD',
 });
 
-// One dialog for every row. The product stays while it closes, so its text does not vanish.
+// One dialog for one or several products. They stay while it closes, so its text does not vanish.
 const confirming = ref(false);
 const deleting = ref(false);
-const product = ref<ProductRow>();
+const chosen = ref<ProductRow[]>([]);
+const what = computed(() =>
+    chosen.value.length === 1
+        ? chosen.value[0].name
+        : `${chosen.value.length} products`,
+);
 
-// The menu's button: the dialog opens from an item that is gone when it closes.
+// What gets the focus back: a menu's item is gone when the dialog closes, its button is not.
 let opener: HTMLElement | null = null;
 
-function askToDelete(row: ProductRow) {
+function askToDelete(rows: ProductRow[]) {
     // The item chosen holds the focus until the menu closes.
     const menu = document.activeElement?.closest('[role=menu]');
 
-    opener = document.getElementById(
-        menu?.getAttribute('aria-labelledby') ?? '',
-    );
-    product.value = row;
+    opener = menu
+        ? document.getElementById(menu.getAttribute('aria-labelledby') ?? '')
+        : (document.activeElement as HTMLElement | null);
+    chosen.value = rows;
     confirming.value = true;
 }
 
@@ -72,11 +77,14 @@ function focusOpener(event: Event) {
 }
 
 function destroy() {
-    if (!product.value) {
-        return;
-    }
+    const ids = chosen.value.map((product) => product.id);
+    const route =
+        ids.length === 1
+            ? ProductController.destroy(ids[0])
+            : ProductController.destroyMany();
 
-    router.delete(ProductController.destroy.url(product.value.id), {
+    router.delete(route.url, {
+        data: ids.length === 1 ? {} : { ids },
         preserveScroll: true,
         onStart: () => (deleting.value = true),
         onSuccess: () => (confirming.value = false),
@@ -132,17 +140,27 @@ function destroy() {
                 <DropdownMenuItem
                     variant="destructive"
                     class="dark:data-[variant=destructive]:text-destructive-foreground dark:data-[variant=destructive]:focus:bg-destructive/60 dark:data-[variant=destructive]:focus:text-white dark:data-[variant=destructive]:*:[svg]:!text-current"
-                    @select="askToDelete(row)"
+                    @select="askToDelete([row])"
                 >
                     <Trash2 />
                     Delete
                 </DropdownMenuItem>
             </template>
+            <template #selection-actions="{ rows }">
+                <Button
+                    variant="destructive"
+                    size="sm"
+                    @click="askToDelete(rows)"
+                >
+                    <Trash2 />
+                    Delete
+                </Button>
+            </template>
         </DataTable>
         <Dialog v-model:open="confirming">
             <DialogContent @close-auto-focus="focusOpener">
                 <DialogHeader>
-                    <DialogTitle>Delete {{ product?.name }}?</DialogTitle>
+                    <DialogTitle>Delete {{ what }}?</DialogTitle>
                     <DialogDescription>
                         This cannot be undone.
                     </DialogDescription>

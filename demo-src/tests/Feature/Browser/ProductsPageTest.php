@@ -79,7 +79,7 @@ it('sorts from the headers, the last chosen first', function () {
     Product::factory()->create(['name' => 'Beta', 'price' => 30]);
     Product::factory()->create(['name' => 'Gamma', 'price' => 20]);
 
-    $firstName = '[data-slot=table-body] [data-slot=table-row]:first-child [data-slot=table-cell]:first-child';
+    $firstName = '[data-slot=table-body] [data-slot=table-row]:first-child [data-slot=table-cell]:nth-child(2)';
 
     visit('/products')
         ->click('[data-slot=table-header] button[title="Price"]')
@@ -306,5 +306,82 @@ it('shows the new last page after deleting the only row of the last one', functi
         ->click('[role=dialog] button:has-text("Delete")')
         ->assertSee('Showing 1–10 of 10')
         ->assertSee('Page 1 of 1')
+        ->assertNoJavaScriptErrors();
+});
+
+it('deletes the selected products once confirmed, keeping the filter', function () {
+    Product::factory()->create(['name' => 'Alfa', 'status' => ProductStatus::Active]);
+    Product::factory()->create(['name' => 'Beta', 'status' => ProductStatus::Active]);
+    Product::factory()->create(['name' => 'Delta', 'status' => ProductStatus::Active]);
+    Product::factory()->create(['name' => 'Gamma', 'status' => ProductStatus::Draft]);
+
+    $page = visit('/products?filter[status][]=active')
+        ->click('[aria-label="Select Alfa"]')
+        ->click('[aria-label="Select Beta"]')
+        ->assertSeeIn('[role=toolbar]', '2 selected')
+        ->click('[role=toolbar] button:has-text("Delete")')
+        ->assertSeeIn('[role=dialog]', 'Delete 2 products?')
+        ->keys('[role=dialog]', 'Escape')
+        ->assertMissing('[role=dialog]')
+        // Closing the dialog keeps the selection, and the focus on what opened it.
+        ->assertSeeIn('[role=toolbar]', '2 selected')
+        ->assertScript('document.activeElement.textContent.trim()', 'Delete');
+
+    expect(Product::query()->count())->toBe(4);
+
+    $page->click('[role=toolbar] button:has-text("Delete")')
+        ->click('[role=dialog] button:has-text("Delete")')
+        ->assertSee('Showing 1–1 of 1')
+        ->assertMissing('[role=dialog]')
+        ->assertMissing('[role=toolbar]')
+        ->assertSeeIn('[data-slot=table-body]', 'Delta')
+        ->assertQueryStringHas('filter')
+        ->assertNoJavaScriptErrors();
+
+    expect(Product::query()->pluck('name')->sort()->values()->all())->toBe(['Delta', 'Gamma']);
+});
+
+it('forgets the selection on another page', function () {
+    Product::factory()->count(11)->sequence(fn ($sequence) => ['name' => 'Item '.($sequence->index + 1)])->create();
+
+    visit('/products')
+        ->click('[aria-label="Select Item 1"]')
+        ->assertSeeIn('[role=toolbar]', '1 selected')
+        ->click('[aria-label="Go to next page"]')
+        ->assertSee('Showing 11–11 of 11')
+        ->assertMissing('[role=toolbar]')
+        ->click('[aria-label="Go to previous page"]')
+        ->assertSee('Showing 1–10 of 11')
+        ->assertMissing('[role=toolbar]')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows the new last page after deleting every row of the last one', function () {
+    Product::factory()->count(12)->sequence(fn ($sequence) => ['name' => 'Item '.($sequence->index + 1)])->create();
+
+    visit('/products?page=2')
+        ->click('[aria-label="Select all rows on this page"]')
+        ->click('[role=toolbar] button:has-text("Delete")')
+        ->click('[role=dialog] button:has-text("Delete")')
+        ->assertSee('Showing 1–10 of 10')
+        ->assertMissing('[role=toolbar]')
+        ->assertNoJavaScriptErrors();
+});
+
+it('leaves the pagination clear of the selection bar on a small screen', function () {
+    Product::factory()->count(11)->create();
+
+    visit('/products')
+        ->resize(375, 812)
+        ->click('[aria-label="Select all rows on this page"]')
+        ->assertSeeIn('[role=toolbar]', '10 selected')
+        ->assertScript(<<<'JS'
+            (async () => {
+                await Promise.all(document.querySelector('[role=toolbar]').getAnimations().map((animation) => animation.finished));
+                window.scrollTo(0, document.body.scrollHeight);
+                const edge = (selector, side) => document.querySelector(selector).getBoundingClientRect()[side];
+                return edge('[data-slot=data-table-pagination]', 'bottom') <= edge('[role=toolbar]', 'top');
+            })()
+            JS)
         ->assertNoJavaScriptErrors();
 });

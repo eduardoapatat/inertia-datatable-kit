@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Tables\ProductsTable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -53,6 +54,23 @@ class ProductController extends Controller
         $product->delete();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Product deleted.']);
+
+        return back(fallback: route('products'));
+    }
+
+    public function destroyMany(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'ids' => ['required', 'array', 'max:100'],
+            'ids.*' => ['integer'],
+        ]);
+
+        // One by one, so each product fires its model events. One already gone is no error.
+        $products = Product::query()->findMany($request->array('ids'));
+        $products->each(fn (Product $product) => $product->delete());
+
+        $count = $products->count();
+        Inertia::flash('toast', ['type' => 'success', 'message' => "{$count} ".Str::plural('product', $count).' deleted.']);
 
         return back(fallback: route('products'));
     }

@@ -51,6 +51,7 @@ To look at it: `bin/demo serve`, log in as `test@example.com` / `password` and o
 | `components/data-table/DataTableDateFilter.vue` | The range of days of a date or datetime column, from a calendar |
 | `components/data-table/DataTableRangeFilter.vue` | The min/max filter of a number column, with a slider between its facet bounds |
 | `components/data-table/DataTableRowActions.vue` | The "⋯" menu of a row, drawn by `DataTable` for its `#row-actions` slot |
+| `components/data-table/DataTableSelectionBar.vue` | The floating bar with the number of selected rows, drawn by `DataTable` for its `#selection-actions` slot |
 | `components/data-table/DataTableEmptyOption.vue` | The "No value" check of the range filters, with its count |
 | `components/data-table/DataTableSortMenu.vue` | The list of sorts: add, change column or direction, remove, reset |
 | `components/data-table/DataTableViewOptions.vue` | "View": shows and hides columns, with a search |
@@ -110,6 +111,15 @@ const { table } = useDataTable(() => props.products, { only: ['products'] });
   ```
 
   Keep one dialog outside the table and open it with the chosen row, as `demo-src/resources/js/pages/Products.vue` does: a dialog inside the menu goes away with it. That page also gives the focus back to the row's button when the dialog closes, since the item that opened it is gone. `row` holds only the declared columns and the row key. Leaving an item out does not protect anything: the route needs its own authorization. In dark mode the starter kit's `--destructive` is made for backgrounds and hard to read as text (1.97:1), so that page gives its Delete item a readable red; with shadcn's current value (`oklch(0.704 0.191 22.216)`) `variant="destructive"` is enough.
+- `#selection-actions="{ rows, clear }"` turns row selection on: a first column of checkboxes, fixed to the start, with one in the header for the whole page, and a floating bar ("3 selected", a button to clear) that shows while rows are selected and holds what the app writes in the slot. Shift + click selects a range; Escape in the table or the bar clears it. `rows` are the selected rows as the server sent them; `clear()` unselects them. `row-label` names the checkboxes too ("Select Desk").
+
+  ```vue
+  <template #selection-actions="{ rows }">
+      <Button variant="destructive" size="sm" @click="askToDelete(rows)">Delete</Button>
+  </template>
+  ```
+
+  Only rows on the page can be selected: one that leaves it (another page, a filter, a deletion) is unselected and does not come back selected, so an action never reaches a row nobody sees. The selection makes no visit and is not in the URL. The route that takes the keys must validate the list and authorize each row; `destroyMany` in `demo-src/app/Http/Controllers/ProductController.php` ignores the ones already gone. The bar is fixed to the bottom of the window: two tables with a selection at once would overlap theirs.
 - Query strings leave commas readable (`sort=-price,name`): a comma never splits a value, lists repeat their key.
 - The default slot goes above the table (the toolbar's place).
 - Nothing is generated per column: the app places each filter and names its column. A component checks with the table whether the server allows it (a searchable column for the search; a filterable text column for a text filter). If not, it renders nothing and warns in development (`[DataTable] …` in the console), with the reason.
