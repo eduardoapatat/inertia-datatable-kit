@@ -29,6 +29,7 @@ const filtered = computed(
                 v-if="filtered"
                 aria-label="Reset filters"
                 variant="outline"
+                size="sm"
                 @click="table.options.meta?.resetFilters?.()"
             >
                 <X />

@@ -540,6 +540,32 @@ describe('DataTableToolbar', () => {
     const reset = (wrapper: ReturnType<typeof mount>) =>
         wrapper.find('button[aria-label="Reset filters"]');
 
+    it('keeps every button the same small size', () => {
+        const products = filterable({
+            filters: [{ id: 'name', value: 'mesa' }],
+        });
+
+        products.meta.columns = products.meta.columns.map((column) =>
+            column.id === 'featured' ? { ...column, filterable: true } : column,
+        );
+
+        const wrapper = toolbar(products, (table) => [
+            nameFilter(table),
+            h(DataTableFacetedFilter, { table, column: 'featured' }),
+        ]);
+        const buttons = wrapper
+            .find('[data-slot=data-table-toolbar]')
+            .findAll('button');
+
+        expect(buttons).toHaveLength(2);
+        expect(
+            buttons.map((button) => [
+                button.text(),
+                button.attributes('data-size'),
+            ]),
+        ).toEqual(buttons.map((button) => [button.text(), 'sm']));
+    });
+
     let warn: ReturnType<typeof vi.spyOn>;
 
     beforeEach(() => {
