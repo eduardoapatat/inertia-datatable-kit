@@ -56,7 +56,7 @@ it('keeps the contract the frontend is tested against', function (): void {
             'case' => $case,
             'name' => $name,
             'query' => $query,
-            'meta' => array_intersect_key($meta, array_flip(['current_page', 'per_page', 'sort', 'filters', 'search', 'columns'])),
+            'meta' => array_intersect_key($meta, array_flip(['current_page', 'per_page', 'sort', 'filters', 'search', 'columns', 'max_sorts'])),
         ];
     }
 

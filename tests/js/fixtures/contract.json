@@ -6,6 +6,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [],
             "search": "",
@@ -167,6 +168,7 @@
         "meta": {
             "current_page": 2,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [],
             "search": "",
@@ -328,6 +330,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 20,
+            "max_sorts": 3,
             "sort": [],
             "filters": [],
             "search": "",
@@ -489,6 +492,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [
                 {
                     "id": "price",
@@ -659,6 +663,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [],
             "search": "mesa roja",
@@ -820,6 +825,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [
                 {
@@ -986,6 +992,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [
                 {
@@ -1155,6 +1162,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [
                 {
@@ -1324,6 +1332,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [
                 {
@@ -1493,6 +1502,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [
                 {
@@ -1659,6 +1669,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [
                 {
@@ -1828,6 +1839,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [
                 {
@@ -1997,6 +2009,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [
                 {
@@ -2166,6 +2179,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [
                 {
@@ -2335,6 +2349,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [
                 {
@@ -2502,6 +2517,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [
                 {
@@ -2669,6 +2685,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [
                 {
@@ -2839,6 +2856,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [
                 {
@@ -3008,6 +3026,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [],
             "filters": [
                 {
@@ -3176,6 +3195,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 10,
+            "max_sorts": 3,
             "sort": [
                 {
                     "id": "tags_count",
@@ -3350,6 +3370,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 20,
+            "max_sorts": 3,
             "sort": [
                 {
                     "id": "released_on",
@@ -3527,6 +3548,7 @@
         "meta": {
             "current_page": 1,
             "per_page": 20,
+            "max_sorts": 3,
             "sort": [
                 {
                     "id": "price",

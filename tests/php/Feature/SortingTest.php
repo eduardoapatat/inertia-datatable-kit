@@ -44,6 +44,16 @@ it('ignores what cannot be sorted and echoes only what was applied', function (s
     'spaces around the ids' => ['sort=%20-price%20,%20name', [['id' => 'price', 'desc' => true], ['id' => 'name', 'desc' => false]]],
 ]);
 
+it('tells the frontend how many columns it may sort by', function (): void {
+    Product::factory()->create();
+
+    $this->getJson('/products')->assertOk()->assertJsonPath('meta.max_sorts', 3);
+
+    config(['datatable.max_sorts' => 2]);
+
+    $this->getJson('/products')->assertOk()->assertJsonPath('meta.max_sorts', 2);
+});
+
 it('applies at most max_sorts columns', function (): void {
     config(['datatable.max_sorts' => 2]);
     Product::factory()->create();

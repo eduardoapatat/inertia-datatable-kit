@@ -104,6 +104,8 @@ export interface DataTableMeta {
     to: number | null;
     path: string;
     per_page_options: number[];
+    /** How many columns a request may sort by at once. */
+    max_sorts: number;
     sort: DataTableSortItem[];
     filters: DataTableFilter[];
     search: string;

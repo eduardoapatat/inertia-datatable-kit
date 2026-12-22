@@ -26,7 +26,7 @@ Guide for users of the kit: `docs/backend.md`; decisions, limits and time zones:
 
 ## Verifying at runtime
 
-- Response = Laravel's paginated resource (`data`, `links`, `meta`); the table adds `per_page_options`, `sort`, `filters`, `search`, `row_key`, `columns` and `facets` inside `meta` via `additional()`. No other top-level keys. `toArray()` (the Inertia prop) gives the same payload.
+- Response = Laravel's paginated resource (`data`, `links`, `meta`); the table adds `per_page_options`, `max_sorts`, `sort`, `filters`, `search`, `row_key`, `columns` and `facets` inside `meta` via `additional()`. No other top-level keys. `toArray()` (the Inertia prop) gives the same payload.
 - In the browser: `bin/demo serve` (seeds 500 products), log in as `test@example.com` / `password`, open `/products`.
 - Tables implement `Responsable`: tests hit real routes (`get('/products?page=2')`) and assert on the JSON the frontend receives.
 - `tests/php/Feature/FrontendContractTest.php` keeps `tests/js/fixtures/contract.json` (canonical query strings and the meta they get); the Vitest tests rebuild each query from its meta. After a contract change: `UPDATE_CONTRACT=1 composer test`. Format the kit's `.ts`/`.vue` with `bin/demo fmt`.

@@ -177,6 +177,7 @@ Laravel's paginated resource shape (`data`, `links`, `meta`). Everything the tab
     "current_page": 1, "last_page": 3, "per_page": 10, "total": 25, "from": 1, "to": 10,
     "path": "…", "links": ["… Laravel's page links …"],
     "per_page_options": [10, 20, 30, 50],
+    "max_sorts": 3,
     "sort": [{ "id": "price", "desc": true }],
     "filters": [{ "id": "status", "value": ["active"] }, { "id": "price", "value": [10, null], "empty": true }],
     "search": "mesa",
@@ -197,6 +198,7 @@ Laravel's paginated resource shape (`data`, `links`, `meta`). Everything the tab
 ```
 
 - `data`: only the row key and the declared columns, never the whole model.
+- `meta.max_sorts`: how many columns a request may sort by (`maxSorts()`), so the frontend stops offering more.
 - `meta.sort` and `meta.filters` use TanStack's `SortingState` and `ColumnFiltersState`. Filter values follow the shape of TanStack's built-in filter for the type: text a string, number `[min, max]`, boolean `true`/`false`, options the typed values in option order, dates `[from, to]`. `empty` appears only when it was asked.
 - `meta.sort` echoes only the requested sort, not the default one (showing the default as the user's choice would make it impossible to remove).
 - The echo sent back as a query string gives the same state and the same rows. The tests check it for every random query.

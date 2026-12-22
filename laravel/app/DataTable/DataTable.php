@@ -37,7 +37,7 @@ use stdClass;
 /**
  * A server-side table: reads its state from the query string (?page=2&per_page=20) and
  * answers with Laravel's paginated resource shape (data, links, meta). What the table adds
- * (columns, row_key, per_page_options) goes inside meta, as Laravel's docs do with additional().
+ * (columns, row_key, per_page_options, max_sorts) goes inside meta, as Laravel's docs do with additional().
  * Return it from a route or pass it as an Inertia prop.
  *
  * @implements Arrayable<string, mixed>
@@ -171,6 +171,8 @@ abstract class DataTable implements Arrayable, Responsable
         // Laravel merges this meta into the paginator's one (array_merge_recursive).
         return JsonResource::collection($paginator)->additional(['meta' => [
             'per_page_options' => $perPageOptions,
+            // So the frontend stops offering more sorts than the request may hold.
+            'max_sorts' => $this->maxSorts(),
             // Only the requested sort: echoing the default one would show it as the user's choice,
             // and removing it would bring it back.
             'sort' => array_map(fn (SortItem $item): array => $item->toArray(), $sort),

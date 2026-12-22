@@ -58,6 +58,7 @@ function resource(
             to: 10,
             path: 'http://localhost/products',
             per_page_options: [10, 20, 50],
+            max_sorts: 3,
             sort: [],
             filters: [],
             search: '',
