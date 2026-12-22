@@ -91,6 +91,8 @@ export interface DataTableOptionCount {
 export interface DataTableBounds {
     min: number | string | null;
     max: number | string | null;
+    /** The rows without a value. */
+    empty: number;
 }
 
 export type DataTableFacet = DataTableOptionCount[] | DataTableBounds;

@@ -192,7 +192,7 @@ Laravel's paginated resource shape (`data`, `links`, `meta`). Everything the tab
     ],
     "facets": {
       "status": [{ "value": "draft", "count": 3 }, { "value": "active", "count": 12 }, { "value": null, "count": 4 }],
-      "price": { "min": 0, "max": 2490 }
+      "price": { "min": 0, "max": 2490, "empty": 3 }
     }
   }
 }
@@ -246,9 +246,9 @@ Column::text('reviews.author')->searchable()->filterable(),
 | Type | Facet |
 |---|---|
 | option, boolean | `[{ value, count }]`: every declared option in order (0 included), then `{ value: null, count }` for the rows without a value |
-| number | `{ min, max }` |
-| date | `{ min, max }` as days |
-| datetime | `{ min, max }` as days in the table's `timezone()` |
+| number | `{ min, max, empty }`: `empty` counts the rows without a value |
+| date | `{ min, max, empty }`, bounds as days |
+| datetime | `{ min, max, empty }`, bounds as days in the table's `timezone()` |
 
 Counted over the table's query, the search and every filter except the column's own (TanStack's faceted row model). After picking "Active", the other options still show how many rows they would add. One extra query per faceted column.
 

@@ -1177,7 +1177,7 @@ describe('DataTableRangeFilter', () => {
     // Price filterable and faceted; released_on filterable.
     function products(meta: Partial<DataTableResource['meta']> = {}) {
         const filterable = resource({
-            facets: { price: { min: 3.5, max: 2499 } },
+            facets: { price: { min: 3.5, max: 2499, empty: 0 } },
             ...meta,
         });
 
@@ -1346,7 +1346,9 @@ describe('DataTableDateFilter', () => {
     // released_on filterable and faceted; price filterable.
     function products(meta: Partial<DataTableResource['meta']> = {}) {
         const filterable = resource({
-            facets: { released_on: { min: '2026-01-04', max: '2026-12-20' } },
+            facets: {
+                released_on: { min: '2026-01-04', max: '2026-12-20', empty: 0 },
+            },
             ...meta,
         });
 

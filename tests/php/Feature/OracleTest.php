@@ -540,7 +540,7 @@ function inventoryFacets(array $rows, array $state): array
         if (in_array($type, ['number', 'date', 'datetime'], true)) {
             // The day of an instant in UTC, the zone of the app and the table.
             $values = array_map(fn (mixed $cell): mixed => $type === 'number' ? $cell : substr($cell, 0, 10), array_filter($cells, fn (mixed $cell): bool => $cell !== null));
-            $facets[$id] = ['min' => $values === [] ? null : min($values), 'max' => $values === [] ? null : max($values)];
+            $facets[$id] = ['min' => $values === [] ? null : min($values), 'max' => $values === [] ? null : max($values), 'empty' => count($cells) - count($values)];
 
             continue;
         }

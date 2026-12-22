@@ -147,15 +147,16 @@ it('gives the facets of computed values', function (string $query, array $expect
 
     expect($facets)->toBe($expected);
 })->with([
+    // Lámpara has no reviews and Silla's has no rating nor day: both have no sum and no latest day.
     'every row' => ['', [
-        'reviews_count' => ['min' => 0, 'max' => 3],
-        'reviews_sum_rating' => ['min' => 2.5, 'max' => 8.5],
-        'reviews_max_created_on' => ['min' => '2026-03-01', 'max' => '2026-12-17'],
+        'reviews_count' => ['min' => 0, 'max' => 3, 'empty' => 0],
+        'reviews_sum_rating' => ['min' => 2.5, 'max' => 8.5, 'empty' => 2],
+        'reviews_max_created_on' => ['min' => '2026-03-01', 'max' => '2026-12-17', 'empty' => 2],
     ]],
     'own filter ignored, others applied' => ['filter[reviews_count][gte]=2', [
-        'reviews_count' => ['min' => 0, 'max' => 3],
-        'reviews_sum_rating' => ['min' => 7.5, 'max' => 8.5],
-        'reviews_max_created_on' => ['min' => '2026-03-01', 'max' => '2026-12-17'],
+        'reviews_count' => ['min' => 0, 'max' => 3, 'empty' => 0],
+        'reviews_sum_rating' => ['min' => 7.5, 'max' => 8.5, 'empty' => 0],
+        'reviews_max_created_on' => ['min' => '2026-03-01', 'max' => '2026-12-17', 'empty' => 0],
     ]],
 ]);
 

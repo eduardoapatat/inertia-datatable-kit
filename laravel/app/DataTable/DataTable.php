@@ -245,7 +245,7 @@ abstract class DataTable implements Arrayable, Responsable
      *
      * @param  list<FilterItem>  $filters
      * @param  list<Column>  $searchable
-     * @return list<array{value: int|string|bool|null, count: int}>|array{min: int|float|string|null, max: int|float|string|null}
+     * @return list<array{value: int|string|bool|null, count: int}>|array{min: int|float|string|null, max: int|float|string|null, empty: int}
      */
     private function facet(Column $column, array $filters, array $searchable, string $search): array
     {
@@ -276,11 +276,13 @@ abstract class DataTable implements Arrayable, Responsable
             $facet = $query->getModel()->getConnection()->query()->fromSub($values, 'facet');
 
             if (in_array($column->type, [ColumnType::Number, ColumnType::Date, ColumnType::DateTime], true)) {
-                $bounds = $facet->selectRaw('min(facet_value) as min_value, max(facet_value) as max_value')->first();
+                // count() skips nulls: the difference is the rows without a value, in the same query.
+                $bounds = $facet->selectRaw('min(facet_value) as min_value, max(facet_value) as max_value, count(*) - count(facet_value) as empty_count')->first();
 
                 return [
                     'min' => $this->boundFrom($column, $bounds?->min_value),
                     'max' => $this->boundFrom($column, $bounds?->max_value),
+                    'empty' => is_numeric($bounds?->empty_count) ? (int) $bounds->empty_count : 0,
                 ];
             }
 

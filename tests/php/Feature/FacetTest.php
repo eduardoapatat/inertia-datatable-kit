@@ -62,12 +62,13 @@ function allFacets(): array
         'status' => counts([['draft', 1], ['active', 2], ['archived', 1], [null, 2]]),
         'priority' => counts([[1, 2], [2, 1], [3, 1], [null, 1]]),
         'featured' => counts([[true, 2], [false, 2], [null, 2]]),
-        'price' => ['min' => 5, 'max' => 2000],
-        'rating' => ['min' => 1.5, 'max' => 9.9],
-        'released_on' => ['min' => '2026-01-31', 'max' => '2027-01-01'],
-        'published_at' => ['min' => '2026-12-16', 'max' => '2027-01-01'],
+        'price' => ['min' => 5, 'max' => 2000, 'empty' => 2],
+        'rating' => ['min' => 1.5, 'max' => 9.9, 'empty' => 2],
+        'released_on' => ['min' => '2026-01-31', 'max' => '2027-01-01', 'empty' => 2],
+        'published_at' => ['min' => '2026-12-16', 'max' => '2027-01-01', 'empty' => 2],
         'activeCategory.name' => counts([['Muebles', 2], ['Luz', 0], [null, 4]]),
-        'detail.weight' => ['min' => 5, 'max' => 30],
+        // Lámpara's detail has no weight; Cojín, Caro and Raro have no detail.
+        'detail.weight' => ['min' => 5, 'max' => 30, 'empty' => 4],
     ];
 }
 
@@ -94,16 +95,19 @@ it('counts with every filter but the column own one', function (string $query, s
     'own relation range' => ['filter[detail.weight][gte]=10', 'detail.weight', allFacets()['detail.weight']],
     'own relation options' => ['filter[activeCategory.name]=Muebles', 'activeCategory.name', allFacets()['activeCategory.name']],
     'other options' => ['filter[status]=active', 'priority', counts([[1, 1], [2, 1], [3, 0], [null, 0]])],
-    'other options, range' => ['filter[status]=active', 'price', ['min' => 30, 'max' => 100]],
+    'other options, range' => ['filter[status]=active', 'price', ['min' => 30, 'max' => 100, 'empty' => 0]],
     'other empty' => ['filter[status][empty]=true', 'featured', counts([[true, 0], [false, 1], [null, 1]])],
     'other range' => ['filter[price][gte]=50', 'featured', counts([[true, 2], [false, 0], [null, 0]])],
     'other relation range' => ['filter[detail.weight][gte]=10', 'status', counts([['draft', 0], ['active', 1], ['archived', 0], [null, 0]])],
-    'other relation options' => ['filter[activeCategory.name]=Muebles', 'price', ['min' => 30, 'max' => 100]],
+    'other relation options' => ['filter[activeCategory.name]=Muebles', 'price', ['min' => 30, 'max' => 100, 'empty' => 0]],
     'search' => ['search=mesa', 'status', counts([['draft', 0], ['active', 1], ['archived', 0], [null, 0]])],
-    'search, range' => ['search=mesa', 'price', ['min' => 100, 'max' => 100]],
-    'search, day' => ['search=mesa', 'released_on', ['min' => '2026-01-31', 'max' => '2026-01-31']],
+    'search, range' => ['search=mesa', 'price', ['min' => 100, 'max' => 100, 'empty' => 0]],
+    'search, day' => ['search=mesa', 'released_on', ['min' => '2026-01-31', 'max' => '2026-01-31', 'empty' => 0]],
     'no rows' => ['search=zzz', 'featured', counts([[true, 0], [false, 0], [null, 0]])],
-    'no rows, range' => ['search=zzz', 'published_at', ['min' => null, 'max' => null]],
+    'no rows, range' => ['search=zzz', 'published_at', ['min' => null, 'max' => null, 'empty' => 0]],
+    'own range empty' => ['filter[price][empty]=true', 'price', allFacets()['price']],
+    'other empty, only empty rows' => ['filter[status][empty]=true', 'price', ['min' => null, 'max' => null, 'empty' => 2]],
+    'other empty, a day' => ['filter[price][empty]=true', 'released_on', ['min' => '2026-02-01', 'max' => '2026-02-01', 'empty' => 1]],
 ]);
 
 it('reads the facets of a named table from its own parameters', function (): void {
@@ -120,15 +124,15 @@ it('gives the days of a datetime facet in the table time zone', function (string
 
     expect($this->getJson($route)->assertOk()->json('meta.facets.published_at'))->toBe($expected);
 })->with([
-    'UTC' => ['/facets', ['min' => '2026-12-17', 'max' => '2026-12-17']],
-    'Santiago, UTC-3' => ['/facets-santiago', ['min' => '2026-12-16', 'max' => '2026-12-17']],
-    'Tokyo, UTC+9' => ['/facets-tokyo', ['min' => '2026-12-17', 'max' => '2026-12-18']],
+    'UTC' => ['/facets', ['min' => '2026-12-17', 'max' => '2026-12-17', 'empty' => 0]],
+    'Santiago, UTC-3' => ['/facets-santiago', ['min' => '2026-12-16', 'max' => '2026-12-17', 'empty' => 0]],
+    'Tokyo, UTC+9' => ['/facets-tokyo', ['min' => '2026-12-17', 'max' => '2026-12-18', 'empty' => 0]],
 ]);
 
 it('gives the bounds of a single negative number', function (): void {
     Product::factory()->create(['name' => 'Negativo', 'rating' => -2.5]);
 
-    expect($this->getJson('/facets')->assertOk()->json('meta.facets.rating'))->toBe(['min' => -2.5, 'max' => -2.5]);
+    expect($this->getJson('/facets')->assertOk()->json('meta.facets.rating'))->toBe(['min' => -2.5, 'max' => -2.5, 'empty' => 0]);
 });
 
 // SQLite keeps a number over the double range as Infinity, which JSON cannot hold.
@@ -138,7 +142,7 @@ it('sends a number that is not finite as null, in the facets and in the data', f
 
     $json = $this->getJson('/facets')->assertOk()->json();
 
-    expect($json['meta']['facets']['rating'])->toBe(['min' => 2.5, 'max' => null])
+    expect($json['meta']['facets']['rating'])->toBe(['min' => 2.5, 'max' => null, 'empty' => 0])
         ->and(array_column($json['data'], 'rating', 'name'))->toBe(['Normal' => 2.5, 'Infinito' => null]);
 })->skip(fn (): bool => DB::connection()->getDriverName() !== 'sqlite', 'Only SQLite stores an overflowing number');
 
