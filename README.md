@@ -36,6 +36,7 @@ The files are yours from then on: change them as you like. Your own tables go in
 ## A table
 
 ```php
+// app/Tables/ProductsTable.php
 namespace App\Tables;
 
 use App\DataTable\Column;
@@ -65,14 +66,22 @@ final class ProductsTable extends DataTable
 ```
 
 ```php
+// routes/web.php
+use App\Tables\ProductsTable;
+use Inertia\Inertia;
+
 Route::get('/products', fn () => Inertia::render('Products', [
     'products' => ProductsTable::make(),
-]));
+]))->middleware(['auth', 'verified']);
 ```
+
+The starter kit's layout shows the user, so its pages need one logged in.
 
 Only the declared columns reach the response. Columns may come from to-one and to-many relations (`category.name`, `tags.name`) and from aliases of the query's select (`->computed()`, for `withCount` and the like).
 
 ## A page
+
+`resources/js/pages/Products.vue`:
 
 ```vue
 <script setup lang="ts">
@@ -92,18 +101,20 @@ const { table } = useDataTable(() => props.products, { only: ['products'] });
 </script>
 
 <template>
-    <DataTable :table="table" aria-label="Products">
-        <DataTableToolbar :table="table">
-            <DataTableSearch :table="table" placeholder="Search products…" />
-            <DataTableFacetedFilter :table="table" column="status" />
-            <DataTableRangeFilter :table="table" column="price" />
-            <DataTableDateFilter :table="table" column="released_on" />
-            <template #actions>
-                <DataTableSortMenu :table="table" />
-                <DataTableViewOptions :table="table" />
-            </template>
-        </DataTableToolbar>
-    </DataTable>
+    <div class="p-4">
+        <DataTable :table="table" aria-label="Products">
+            <DataTableToolbar :table="table">
+                <DataTableSearch :table="table" placeholder="Search products…" />
+                <DataTableFacetedFilter :table="table" column="status" />
+                <DataTableRangeFilter :table="table" column="price" />
+                <DataTableDateFilter :table="table" column="released_on" />
+                <template #actions>
+                    <DataTableSortMenu :table="table" />
+                    <DataTableViewOptions :table="table" />
+                </template>
+            </DataTableToolbar>
+        </DataTable>
+    </div>
 </template>
 ```
 
@@ -111,7 +122,16 @@ You place each filter and name its column. A filter the server does not allow re
 
 ## Your own cells and actions
 
-Everything below goes inside `<DataTable>`, as slots. Without them, the table has no actions and no checkboxes, and each cell is formatted by its column's type.
+Everything below goes inside `<DataTable>`, as slots. Without them, the table has no actions and no checkboxes, and each cell is formatted by its column's type. The examples use:
+
+```ts
+import { Link, router } from '@inertiajs/vue3';
+import { Button } from '@/components/ui/button';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import type { DataTableResource, DataTableRow } from '@/types/data-table';
+
+const currency = new Intl.NumberFormat('en', { style: 'currency', currency: 'USD' });
+```
 
 **A cell**, with `#cell-<column>`. A cell without a value is blank by default; here it shows a dash:
 
@@ -154,7 +174,7 @@ function archive(rows: DataTableRow[], clear: () => void) {
 }
 ```
 
-`clear` unselects the rows; the ones that leave the page are unselected on their own. The routes are yours: validate the ids and authorize each row there, since hiding a button protects nothing. `demo-src/` has a full example with a confirmation dialog.
+`clear` unselects the rows; the ones that leave the page are unselected on their own. The routes are yours: validate the ids and authorize each row there, since hiding a button protects nothing. `askToDelete` is yours too: `demo-src/resources/js/pages/Products.vue` has it, with a confirmation dialog.
 
 ## What it includes
 
