@@ -17,6 +17,7 @@ import type {
     ColumnVisibilityState,
 } from '@tanstack/vue-table';
 import { computed, onScopeDispose, ref, watch } from 'vue';
+import type { ComputedRef } from 'vue';
 import {
     queryFromState,
     stateFromMeta,
@@ -26,6 +27,7 @@ import type { DataTableState } from '@/lib/data-table';
 import type {
     DataTableColumn,
     DataTableFilterState,
+    DataTableMeta,
     DataTableResource,
     DataTableRow,
 } from '@/types/data-table';
@@ -44,6 +46,11 @@ declare module '@tanstack/vue-table' {
     interface ColumnMeta<TFeatures, TData, TValue> {
         /** The column as the server declared it in meta.columns. */
         column?: DataTableColumn;
+    }
+
+    interface TableMeta<TFeatures, TData> {
+        /** The server's meta (page bounds, page size options), for the table's components. */
+        server?: ComputedRef<DataTableMeta>;
     }
 }
 
@@ -149,6 +156,8 @@ export function useDataTable<TRow extends DataTableRow>(
         data: computed(() => resource().data),
         getRowId: (row: TRow) => String(row[meta.value.row_key]),
         rowCount: computed(() => meta.value.total),
+        // A ref inside a plain object: components read it reactively, without a new options object.
+        meta: { server: meta },
         manualPagination: true,
         manualSorting: true,
         manualFiltering: true,

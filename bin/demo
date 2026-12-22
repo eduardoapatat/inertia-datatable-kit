@@ -45,6 +45,7 @@ setup() {
     composer require --dev --quiet pestphp/pest-plugin-browser
     # 1.66 exits when its stdin closes, and Pest starts it with stdin closed.
     pnpm add --silent --save-dev playwright@1.65.2
+    pnpm add --silent --save-dev @vue/test-utils happy-dom
     pnpm exec playwright install chromium
 
     sync
@@ -70,7 +71,8 @@ check() {
     # The app's own check (vp check, vue-tsc, Pint, PHPStan, its tests) runs over the copied kit too.
     pnpm exec vp build >/dev/null
     composer ci:check
-    pnpm exec vp test run --dir tests/js --passWithNoTests
+    # A zone west of UTC: a date that moves a day fails.
+    TZ=America/Santiago pnpm exec vp test run --dir tests/js --passWithNoTests
 }
 
 serve() {

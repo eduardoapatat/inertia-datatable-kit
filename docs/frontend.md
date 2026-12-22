@@ -39,6 +39,10 @@ To look at it: `bin/demo serve`, log in as `test@example.com` / `password` and o
 | `types/data-table.ts` | The contract as types: `DataTableResource<TRow>`, columns by type, filter values, facets |
 | `lib/data-table.ts` | Pure functions: `stateFromMeta()` (meta → TanStack state), `queryFromState()` (state → `[key, value]` pairs in the kit's query string, defaults left out), `withTableQuery()` (the page URL with only this table's parameters replaced) |
 | `composables/useDataTable.ts` | `useDataTable(() => props.products, { only: ['products'], name? })`: a TanStack Table v9 in manual mode whose state comes from `meta`; every change is an Inertia visit |
+| `lib/data-table-format.ts` | `formatCell(column, value, locale?)`: how a cell shows a value by default, by column type |
+| `components/data-table/DataTable.vue` | The table: headers, cells, the empty state and the pagination |
+| `components/data-table/DataTableCell.vue` | The default cell |
+| `components/data-table/DataTablePagination.vue` | Rows shown, rows per page (`meta.per_page_options`), page count and the four page buttons |
 
 How the composable behaves:
 - Sorting, filtering, searching or changing the page size goes back to the first page.
@@ -50,11 +54,50 @@ How the composable behaves:
 - Ids with a dot (`category.name`) are read as a key, not a path.
 - `name` must match the table's `name()` in PHP: it prefixes the parameters, and the others on the page stay.
 
+## Components
+
+```vue
+<script setup lang="ts">
+const props = defineProps<{ products: DataTableResource }>();
+const { table } = useDataTable(() => props.products, { only: ['products'] });
+</script>
+
+<template>
+    <DataTable :table="table" aria-label="Products">
+        <template #cell-price="{ value, row, column }">…</template>
+        <template #header-price="{ column }">…</template>
+        <template #[`cell-category.name`]="{ value }">…</template>
+        <template #empty>Nothing here yet.</template>
+    </DataTable>
+</template>
+```
+
+- A slot per column replaces the default cell (`#cell-<id>`: `value`, `row` as the server sent it, and the TanStack `column`) or header (`#header-<id>`). An id with a dot needs the dynamic form, ``#[`cell-category.name`]``: in `#cell-category.name` Vue would read `.name` as a modifier.
+- The default slot goes above the table (the toolbar's place).
+- The components read the server's meta from `table.options.meta.server`, which the composable fills: they only need `table`.
+- The UI texts are fixed English inside the components, for now.
+
+Default display by type (`formatCell`):
+
+| Type | Shows |
+|---|---|
+| text | as it is, truncated with a `title` |
+| number | `Intl.NumberFormat`, right-aligned |
+| boolean | a check or a dash, with "Yes"/"No" for screen readers |
+| option | the label of the declared option (an unknown value as it is); to-many columns as badges |
+| date | `dateStyle: 'medium'` in UTC: a day never moves to the day before or after |
+| datetime | date and time in the browser's time zone |
+| empty (`null`, `''`, `[]`) | nothing |
+
+The locale is `<html lang>` (Laravel writes `app.locale` there), else the browser's.
+
 ## Tests
 
 - `tests/js/data-table.test.ts`: the query string of each filter type, `empty`, the prefix, the URL, and the contract: for every case in `tests/js/fixtures/contract.json`, `queryFromState(stateFromMeta(meta))` writes back the canonical query that produced that meta. The PHP test `FrontendContractTest` keeps that file in step with the backend (`UPDATE_CONTRACT=1 composer test` regenerates it).
+- `tests/js/data-table-format.test.ts`: each type, in `America/Santiago` (the file sets `TZ`; `bin/demo check` too), so a date that moves a day fails.
+- `tests/js/data-table-components.test.ts`: the components mounted with `@vue/test-utils` in `happy-dom` (devDependencies of the demo only): headers, cells, hidden columns, the empty state, the slots, and the pagination's visits.
 - `tests/js/use-data-table.test.ts`: the composable with a fake Inertia router: the visits, their URL and options, the debounce, the drafts.
-- `demo-src/tests/Feature/Browser/`: paging, filtering and sorting in a real browser against the demo.
+- `demo-src/tests/Feature/Browser/`: formatted cells, paging, rows per page and the empty state in a real browser against the demo.
 
 ## Tooling
 
@@ -68,4 +111,7 @@ The files follow the current starter kit (Laravel 13): Vite+ (`vp check` runs ox
 - The URL after a visit is the server's: Inertia's Laravel adapter answers with the URL Symfony normalizes (keys sorted, lists as `filter[status][0]=draft`). The backend reads both forms; compare parsed queries in tests, not strings.
 - TanStack's Vue adapter applies a state change on the next tick: in tests, `await nextTick()` before reading `table.atoms`.
 - `bin/demo fmt` formats the kit's `.ts` and `.vue` with the demo's oxfmt and copies them back; the contract fixture is only formatted in the demo copy.
+- The browser tests load the built assets (`public/build`), not Vite's dev server: `bin/demo check` builds first; when running Pest alone, `pnpm exec vp build` before.
+- Reka's `Select` opens on `pointerdown`, not `click`, and renders its list in a portal on `<body>`: in component tests trigger `pointerdown` and query `document`.
+- `tests/js/` is not in the demo's `tsconfig`: `vue-tsc` does not check the tests, and the type-aware lint can read some of their types as `any`.
 - Every page but `Welcome` gets the starter kit's `AppLayout`, which reads the signed-in user: a page without `auth` breaks it.
