@@ -1,5 +1,7 @@
 # inertia-datatable-kit
 
+[![CI](https://github.com/eduardoapatat/inertia-datatable-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/eduardoapatat/inertia-datatable-kit/actions/workflows/ci.yml)
+
 A server-side data table for Laravel + Inertia, as files you copy into your app (like shadcn), not as a package. The server paginates, sorts, searches, filters and counts facets; the frontend, TanStack Table in manual mode, renders the state the server sends back and turns every change into an Inertia visit.
 
 - PHP ≥ 8.3, Laravel 12 and 13. The same results on SQLite, MySQL and Postgres.
@@ -17,7 +19,9 @@ pnpm dlx shadcn-vue@latest add eduardoapatat/inertia-datatable-kit/data-table
 
 It copies the files, adds the npm packages and the shadcn-vue components the starter kit lacks. When it asks to overwrite a component the app already has (button, dialog…), answer no, the default: the kit uses your components, whatever their style. Nothing is installed with composer.
 
-- **One version**: add a tag or a commit, `…/data-table#<commit>`.
+It also prints `Failed to transform imports in app/DataTable/….php`: the CLI tries to read the PHP files as JavaScript, and leaves them as they are.
+
+- **One version**: add a tag or a commit's full hash, `…/data-table#<commit>`.
 - **Update**: commit your work and run the command again. It asks about each file that differs, so say yes only to the kit's. `--overwrite` does not ask, and replaces your own button and dialog too.
 - **Only the backend**, for any Laravel app: `…/inertia-datatable-kit/data-table-php`.
 
